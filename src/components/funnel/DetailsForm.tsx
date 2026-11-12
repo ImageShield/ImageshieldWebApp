@@ -16,6 +16,7 @@ import { declaresMinor, quizIncomplete } from "@/lib/quiz";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
 import { validateContact } from "@/lib/contact";
 import { startOtp } from "@/lib/browser-auth";
+import { PRIVACY_POLICY_URL, TERMS_URL } from "@/lib/site-nav";
 import { ContactCard, Envelope } from "./icons";
 
 /**
@@ -61,6 +62,69 @@ function Field({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
+/* A link inside a consent label. Opens in a new tab so a reader checking the Privacy
+   or Terms page doesn't lose the half-filled form, and stops its own click so tapping
+   the link doesn't toggle the checkbox the label is wired to. */
+function LegalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="font-semibold text-brand-ink underline"
+    >
+      {children}
+    </a>
+  );
+}
+
+/* The SMS consent boxes. Same drawing as the 18+ confirmation further down - a real
+   checkbox hidden under a painted box, the words as its label - so the keyboard,
+   screen readers and a tap on the copy all work with no code of ours, and `peer`
+   hands the focus ring to the box. Type is 13/18 rather than 14/20: these carry the
+   carrier disclosures and run longer than the one-line confirmation. */
+function ConsentCheckbox({
+  id,
+  name,
+  checked,
+  onChange,
+  children,
+}: {
+  id: string;
+  name: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start gap-3 text-[13px] leading-[18px] text-ink-soft"
+    >
+      <input
+        id={id}
+        name={name}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-[background-color,box-shadow] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
+          checked
+            ? "bg-brand text-ink-inverse"
+            : "shadow-[inset_0_0_0_1.61px_var(--color-line-strong)]"
+        }`}
+      >
+        {checked ? <Check className="size-5" /> : null}
+      </span>
+      <span>{children}</span>
+    </label>
+  );
+}
+
 export function DetailsForm() {
   const router = useRouter();
   const ids = useId();
@@ -72,6 +136,12 @@ export function DetailsForm() {
      dates; the API's required `date_of_birth` gets a fixed placeholder server-side
      (`SYNTHETIC_ADULT_DOB`), and only this boolean ever leaves the browser. */
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  /* The two SMS opt-ins that sit under the phone field. Both start unticked, and
+     both are required to send - see the submit guard and the button's `disabled`.
+     Nothing carries them past the browser yet: there is no field for consent on
+     `validateContact`/`startOtp`, so they gate the send but aren't recorded. */
+  const [smsConsent, setSmsConsent] = useState(false);
+  const [smsMarketing, setSmsMarketing] = useState(false);
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -117,9 +187,9 @@ export function DetailsForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    /* The button is already disabled without the tick; this covers anything that
-       submits the form some other way. The server refuses it regardless. */
-    if (sending || !ageConfirmed) return;
+    /* The button is already disabled without all three ticks; this covers anything
+       that submits the form some other way. The server refuses it regardless. */
+    if (sending || !ageConfirmed || !smsConsent || !smsMarketing) return;
     /* Again at the moment of sending, so the code can't go out in the gap before the
        redirect above lands. */
     if (declaresMinor(readFunnel().answers)) {
@@ -346,6 +416,37 @@ export function DetailsForm() {
           />
         </div>
 
+        {/* The two SMS opt-ins, directly under the phone they consent to texts on.
+            Same checkbox drawing as the 18+ box below, one notch smaller in type so
+            the carrier disclosures don't crowd the field. All three must be ticked
+            to send - the button guards on every one. The Privacy and Terms links open
+            in a new tab and stop their click from reaching the label, so following
+            one doesn't also toggle the box. */}
+        <ConsentCheckbox
+          id={`${ids}-sms`}
+          name="sms-consent"
+          checked={smsConsent}
+          onChange={setSmsConsent}
+        >
+          I agree to receive verification codes and report alerts from ImageShield by
+          text. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to
+          opt out or HELP for help.{" "}
+          <LegalLink href={PRIVACY_POLICY_URL}>Privacy Policy</LegalLink>
+          {" | "}
+          <LegalLink href={TERMS_URL}>Terms</LegalLink>
+        </ConsentCheckbox>
+
+        <ConsentCheckbox
+          id={`${ids}-sms-promo`}
+          name="sms-marketing-consent"
+          checked={smsMarketing}
+          onChange={setSmsMarketing}
+        >
+          Yes, I&apos;d also like to receive promotional offers from ImageShield by
+          text. Up to 4 messages per month. Msg &amp; data rates may apply. Consent is
+          not a condition of purchase. Reply STOP to opt out.
+        </ConsentCheckbox>
+
         {/* In place of the date-of-birth field, which is gone: the funnel no longer
             asks for a birth date at all. The box is the quiz's own "select all
             that apply" checkbox - 20px on a 4px radius, a 1.61px inset outline at
@@ -414,12 +515,12 @@ export function DetailsForm() {
          * screen where the request goes out over SMS and can genuinely take a
          * few seconds. So the dim is kept for "can't press this yet" and the
          * sweep carries "pressed, working": full brand purple, with a band of
-         * light crossing it for as long as the code is in flight. Until the
-         * 18+ box is ticked it is "can't press this yet".
+         * light crossing it for as long as the code is in flight. Until all three
+         * consent boxes are ticked it is "can't press this yet".
          */}
         <button
           type="submit"
-          disabled={sending || !ageConfirmed}
+          disabled={sending || !ageConfirmed || !smsConsent || !smsMarketing}
           aria-busy={sending}
           className={`flex h-14 items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
             sending ? "shimmer" : "disabled:opacity-40"

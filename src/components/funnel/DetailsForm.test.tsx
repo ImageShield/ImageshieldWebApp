@@ -34,6 +34,8 @@ vi.mock("@/lib/browser-auth", () => ({
 }));
 
 const CONFIRM = "I confirm that I am 18 years old or older";
+const SMS_TXN = /receive verification codes and report alerts/i;
+const SMS_PROMO = /promotional offers/i;
 
 beforeEach(() => {
   push.mockReset();
@@ -66,12 +68,40 @@ function fillDetails() {
 
 const submitButton = () => screen.getByRole("button", { name: "Get my score" });
 
+/* The send is gated on all three consent boxes, so every test that wants to reach the
+   OTP step has to tick them all. */
+function agreeAll() {
+  fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
+  fireEvent.click(screen.getByRole("checkbox", { name: SMS_TXN }));
+  fireEvent.click(screen.getByRole("checkbox", { name: SMS_PROMO }));
+}
+
 describe("DetailsForm", () => {
   it("shows the 18+ checkbox, unticked", () => {
     render(<DetailsForm />);
     const box = screen.getByRole("checkbox", { name: CONFIRM });
     expect((box as HTMLInputElement).checked).toBe(false);
     expect((box as HTMLInputElement).required).toBe(true);
+  });
+
+  it("shows both SMS consent boxes under the phone, unticked", () => {
+    render(<DetailsForm />);
+    const txn = screen.getByRole("checkbox", { name: SMS_TXN }) as HTMLInputElement;
+    const promo = screen.getByRole("checkbox", { name: SMS_PROMO }) as HTMLInputElement;
+    expect(txn.checked).toBe(false);
+    expect(promo.checked).toBe(false);
+  });
+
+  it("links the Privacy and Terms policies, each opening in a new tab", () => {
+    render(<DetailsForm />);
+    const privacy = screen.getByRole("link", {
+      name: "Privacy Policy",
+    }) as HTMLAnchorElement;
+    const terms = screen.getByRole("link", { name: "Terms" }) as HTMLAnchorElement;
+    expect(privacy.href).toBe("https://imageshield.com/privacy-policy");
+    expect(terms.href).toBe("https://imageshield.com/terms-and-conditions");
+    expect(privacy.target).toBe("_blank");
+    expect(terms.target).toBe("_blank");
   });
 
   it("gives HubSpot the phone with its country code, in a field it will read", () => {
@@ -114,16 +144,23 @@ describe("DetailsForm", () => {
     ).toBeNull();
   });
 
-  it("keeps the button disabled until the box is ticked", () => {
+  it("keeps the button disabled until all three boxes are ticked", () => {
     render(<DetailsForm />);
     fillDetails();
-    expect((submitButton() as HTMLButtonElement).disabled).toBe(true);
+    const disabled = () => (submitButton() as HTMLButtonElement).disabled;
+    expect(disabled()).toBe(true);
 
+    // Each box on its own leaves the button locked.
     fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
-    expect((submitButton() as HTMLButtonElement).disabled).toBe(false);
+    expect(disabled()).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: SMS_TXN }));
+    expect(disabled()).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: SMS_PROMO }));
+    expect(disabled()).toBe(false);
 
-    fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
-    expect((submitButton() as HTMLButtonElement).disabled).toBe(true);
+    // Clearing any one re-locks it.
+    fireEvent.click(screen.getByRole("checkbox", { name: SMS_PROMO }));
+    expect(disabled()).toBe(true);
   });
 
   it("sends nothing if the form is submitted without the tick", () => {
@@ -136,7 +173,7 @@ describe("DetailsForm", () => {
   it("sends the confirmation, and no birth date, once ticked", async () => {
     render(<DetailsForm />);
     fillDetails();
-    fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
+    agreeAll();
     fireEvent.click(submitButton());
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/otp"));
@@ -154,7 +191,7 @@ describe("DetailsForm", () => {
   it("keeps no birth date in this tab's storage", async () => {
     render(<DetailsForm />);
     fillDetails();
-    fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
+    agreeAll();
     fireEvent.click(submitButton());
     await waitFor(() => expect(push).toHaveBeenCalled());
 
@@ -178,10 +215,10 @@ describe("DetailsForm", () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
-    it("cannot send a code, even with the box ticked", () => {
+    it("cannot send a code, even with the boxes ticked", () => {
       render(<DetailsForm />);
       fillDetails();
-      fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
+      agreeAll();
       fireEvent.click(submitButton());
       expect(mockStartOtp).not.toHaveBeenCalled();
     });
@@ -199,7 +236,7 @@ describe("DetailsForm", () => {
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "ada@example.com" },
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
+    agreeAll();
     fireEvent.click(submitButton());
 
     expect((await screen.findByRole("alert")).textContent).toBe(

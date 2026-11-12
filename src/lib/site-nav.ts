@@ -17,6 +17,8 @@ const PRIVACY_URL = "https://imageshield.com/#privacy";
 const PATENTS_URL = "https://imageshield.com/patent-notice";
 /** The policy itself. The nav's Privacy link above is a section of the homepage. */
 export const PRIVACY_POLICY_URL = "https://imageshield.com/privacy-policy";
+/** Terms of service, as the site's sitemap spells the route. */
+export const TERMS_URL = "https://imageshield.com/terms-and-conditions";
 
 /** Marketing nav, in the order the V1 design lists it. */
 export const SITE_NAV: ReadonlyArray<{
