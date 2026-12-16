@@ -55,13 +55,13 @@ export function linkLabel(url: string): string {
  * the canvas on one line, and centred text left to wrap strands a word or two on a
  * line of its own. The caption joins each paragraph's lines back into a sentence.
  *
- * The name carries its ℠ here as everywhere it is printed. The caption sends the
- * character as is; the poster's font has no glyph for it, so the poster sets it
- * as a raised "SM" - see `Marked` in the score-card route.
+ * The name carries its ® here as everywhere it is printed. The caption sends the
+ * character as is; the poster sets it as a raised, smaller ® the way the page
+ * does - see `Marked` in the score-card route.
  */
 export const SHARE_PITCH = [
   ["Are you a victim of image abuse?", "1 in 5 Americans are."],
-  ["Get your free Likeness Health Score℠", "and find out."],
+  ["Get your free Likeness Health Score®", "and find out."],
 ] as const;
 
 /**
@@ -79,7 +79,7 @@ export function shareCaption(score: { live: number; band: string }): string {
   const risk = bandLabel(score).toLowerCase();
 
   return (
-    `I have a ${healthy}Likeness Health Score℠ of ${score.live} out of 100.  ` +
+    `I have a ${healthy}Likeness Health Score® of ${score.live} out of 100.  ` +
     `This means that my risk of likeness abuse is ${risk}.\n\n` +
     `${SHARE_PITCH.map((lines) => lines.join(" ")).join("\n\n")}\n${SHARE_URL}`
   );

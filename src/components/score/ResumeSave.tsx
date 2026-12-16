@@ -144,7 +144,7 @@ export function ResumeSave() {
       ) : (
         <h1 className="mt-8 max-w-[320px] text-2xl leading-9 font-bold text-ink">
           Finishing your Likeness Health Score
-          <sup className="align-[2px] text-[0.5em]">SM</sup>
+          <sup className="align-[6px] text-[0.65em]">®</sup>
         </h1>
       )}
     </div>

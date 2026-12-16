@@ -57,7 +57,7 @@ export function ScoreLoader() {
         <ShieldMark monotone className="w-[37px] text-brand" />
         <h1 className="mt-8 max-w-[320px] text-2xl leading-9 font-bold text-ink">
           Loading your Likeness Health Score
-          <sup className="align-[2px] text-[0.5em]">SM</sup>
+          <sup className="align-[6px] text-[0.65em]">®</sup>
         </h1>
       </Centred>
     );
@@ -87,7 +87,7 @@ export function ScoreLoader() {
             </h1>
             <p className="mt-4 max-w-[420px] text-base text-ink-muted">
               We&apos;ve saved your answers. Your Likeness Health Score
-              <sup className="align-[2px] text-[0.5em]">SM</sup> will be ready
+              <sup className="align-[6px] text-[0.65em]">®</sup> will be ready
               shortly.
             </p>
             <Link

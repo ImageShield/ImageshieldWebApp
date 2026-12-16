@@ -208,8 +208,8 @@ export function Calculating() {
 
       <h1 className="mt-8 max-w-[320px] text-center text-2xl leading-9 font-bold tracking-[-0.5px] text-ink">
         Calculating your Likeness Health Score
-        {/* Service mark, set so it hangs off the cap line like the design draws it. */}
-        <sup className="align-[2px] text-[0.5em]">SM</sup>
+        {/* Registered mark, set so it hangs off the cap line like the design draws it. */}
+        <sup className="align-[6px] text-[0.65em]">®</sup>
       </h1>
     </div>
   );

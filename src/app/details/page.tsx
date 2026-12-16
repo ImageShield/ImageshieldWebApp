@@ -26,8 +26,8 @@ export default function DetailsPage() {
       title={
         <>
           Your Likeness Health Score
-          {/* Service mark, set so it hangs off the cap line like the design draws it. */}
-          <sup className="align-[6px] text-[0.42em]">SM</sup> is ready! How can we
+          {/* Registered mark, set so it hangs off the cap line like the design draws it. */}
+          <sup className="align-[6px] text-[0.65em]">®</sup> is ready! How can we
           send it to you?
         </>
       }

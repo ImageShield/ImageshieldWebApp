@@ -4,9 +4,9 @@ import { SHARE_PITCH, SHARE_URL, shareCaption } from "./score-share";
 describe("shareCaption", () => {
   const caption = shareCaption({ live: 63, band: "moderate risk" });
 
-  it("marks every Likeness Health Score with ℠", () => {
+  it("marks every Likeness Health Score with ®", () => {
     expect(caption).toMatch(/Likeness Health Score/);
-    expect(caption).not.toMatch(/Likeness Health Score(?!℠)/);
+    expect(caption).not.toMatch(/Likeness Health Score(?!®)/);
   });
 
   it("closes on the pitch, with the link on a line of its own", () => {
@@ -19,7 +19,7 @@ describe("SHARE_PITCH", () => {
   // from the picture too.
   it("marks the name wherever it names it", () => {
     for (const line of SHARE_PITCH.flat()) {
-      expect(line).not.toMatch(/Likeness Health Score(?!℠)/);
+      expect(line).not.toMatch(/Likeness Health Score(?!®)/);
     }
   });
 });

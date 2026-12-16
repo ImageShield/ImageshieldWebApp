@@ -35,7 +35,7 @@ export default async function LandingPage({
 // import { ScoreBanner } from "@/components/landing/ScoreBanner";
 //
 // export const metadata: Metadata = {
-//   title: "ImageShield - What is your Likeness Health Score℠?",
+//   title: "ImageShield - What is your Likeness Health Score®?",
 //   description:
 //     "Answer a few quick questions and find out how at risk you are of deepfakes, impersonation, and photo misuse.",
 // };

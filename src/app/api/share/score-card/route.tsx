@@ -73,21 +73,21 @@ const LEGEND = [
 const topFor = (baseline: number, size: number) => baseline - 0.908 * size;
 
 /**
- * A line of text whose ℠ is drawn the way the card title draws its own: the font
- * has no ℠ glyph, so the mark is "SM" at 7/16 of the text's size on a line half as
+ * A line of text whose ® is drawn the way the card title draws its own: the mark
+ * is set at 0.65 of the text's size on a line half as
  * tall, which a flex row hangs from the top of the line - a superscript. The
  * caller's div sets the size and weight; these are the numbers it set them to.
  */
 function Marked({ text, size, lineHeight }: { text: string; size: number; lineHeight: number }) {
-  const at = text.indexOf("℠");
+  const at = text.indexOf("®");
   if (at === -1) return <div style={{ display: "flex" }}>{text}</div>;
 
   const after = text.slice(at + 1);
   return (
     <div style={{ display: "flex" }}>
       {text.slice(0, at)}
-      <span style={{ fontSize: (size * 7) / 16, lineHeight: `${lineHeight / 2}px`, marginLeft: px(1) }}>
-        SM
+      <span style={{ fontSize: size * 0.65, lineHeight: `${lineHeight / 2}px`, marginLeft: px(1) }}>
+        ®
       </span>
       {after ? after : null}
     </div>
@@ -153,7 +153,7 @@ export async function GET(request: Request) {
               paddingBottom: px(24.5),
             }}
           >
-            {/* The font has no ℠ glyph, so it is set the way the page sets it.
+            {/* The ® is raised and set small, the way the page sets it.
                 "My", not the app card's "Your": this is the sharer's own post, read
                 by someone else, so it speaks in the first person like the line
                 under the card does. */}
@@ -168,8 +168,8 @@ export async function GET(request: Request) {
               }}
             >
               My Likeness Health Score
-              <span style={{ fontSize: px(7), lineHeight: `${px(10)}px`, marginLeft: px(1) }}>
-                SM
+              <span style={{ fontSize: px(10.4), lineHeight: `${px(10)}px`, marginLeft: px(1) }}>
+                ®
               </span>
             </div>
 
@@ -275,7 +275,7 @@ export async function GET(request: Request) {
           {/* Broken by hand, as the app breaks it: left to wrap, the sentence
               strands "out" at the end of the first line. */}
           <div style={{ display: "flex", fontSize: px(22), lineHeight: `${px(30)}px`, fontWeight: 700 }}>
-            <Marked text="My Likeness Health Score℠" size={px(22)} lineHeight={px(30)} />
+            <Marked text="My Likeness Health Score®" size={px(22)} lineHeight={px(30)} />
           </div>
           <div style={{ display: "flex", fontSize: px(22), lineHeight: `${px(30)}px`, fontWeight: 700 }}>
             {`is ${score.live} out of 100.`}

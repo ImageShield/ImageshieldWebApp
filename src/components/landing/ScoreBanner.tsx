@@ -66,9 +66,10 @@ export function ScoreBanner() {
         <div className="lg:pt-[104px] lg:pb-[98px]">
           <h2 className="max-w-[520px] text-[2rem] leading-[2.5rem] font-extrabold tracking-[-0.03125em] text-white lg:text-5xl lg:leading-[60px]">
             What is your Likeness Health Score
-            {/* Service mark: 16px of cap height against the headline's 36, its cap
-                line 2px under the headline's, which is `0.445em` raised `0.79em` of
-                its OWN size. Raised by `top` against an explicit `align-baseline`,
+            {/* Registered mark: `0.65em`, raised `0.4em` of its OWN size, which hangs
+                the ® off the headline's cap line (the font's ® is a full-size glyph,
+                so it takes a bigger box than the two small letters the service
+                mark was set in). Raised by `top` against an explicit `align-baseline`,
                 not by `vertical-align` - `sup` arrives carrying the UA sheet's
                 `vertical-align: super`, and a super that Chrome scales with the
                 font size is the thing that moves when you resize the mark.
@@ -77,8 +78,8 @@ export function ScoreBanner() {
                 neither is allowed to wrap away from "Score". Both drop a step to
                 Bold: the words around them are ExtraBold, and a mark set at the
                 weight of the word it marks reads as part of it. */}
-            <sup className="relative -top-[0.79em] ml-[0.05em] align-baseline text-[0.445em] leading-none font-bold">
-              SM
+            <sup className="relative -top-[0.4em] ml-[0.05em] align-baseline text-[0.65em] leading-none font-bold">
+              ®
             </sup>
             <span className="ml-[0.04em] font-bold">?</span>
           </h2>

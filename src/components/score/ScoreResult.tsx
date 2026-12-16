@@ -162,7 +162,7 @@ export function ScoreResult({
             <div className="grid grid-cols-[1fr_auto_1fr] items-center sm:hidden">
               <p className="col-start-2 text-center text-base leading-6 text-ink-soft">
                 Your Likeness Health Score
-                <sup className="align-[3px] text-[0.45em]">SM</sup>
+                <sup className="align-[4px] text-[0.65em]">®</sup>
               </p>
               <ShareScoreButton
                 score={score.live}
