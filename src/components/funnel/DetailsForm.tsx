@@ -326,7 +326,7 @@ export function DetailsForm() {
           <input
             id={`${ids}-phone`}
             name="national-number"
-            type="tel"
+            type="text"
             inputMode="tel"
             autoComplete="tel-national"
             required
@@ -341,14 +341,26 @@ export function DetailsForm() {
            * OTP. The field above only ever holds the local digits - the code lives
            * in the <select> - so HubSpot used to store a number with no country.
            *
+           * The script takes the FIRST field it rates as a phone, and everything
+           * it did not pick it still sends along as a plain field of that name.
+           * Two phone-looking inputs therefore gave HubSpot two values for one
+           * property ("6783725800;+16783725800"). Hence both halves of this setup:
+           *  - the visible field is `type="text"` (with `inputMode="tel"` for the
+           *    keypad), so it is not a `type="tel"` candidate; and
+           *  - this one carries `data-leadin-telephone`, the script's own marker,
+           *    which outranks every other rule - so it is the one contact phone and
+           *    is not repeated as a loose "phone" field.
+           * If either half goes, the duplicate comes back. `DetailsForm.test.tsx`
+           * replays the script's selection to guard it.
+           *
            * Off-screen rather than `type="hidden"`, because HubSpot ignores hidden
            * fields. Out of the tab order and the accessibility tree, so nobody
-           * meets it but the script. It goes after the visible field so that if
-           * HubSpot still matches both, this one is read last.
+           * meets it but the script.
            */}
           <input
             name="phone"
             type="tel"
+            data-leadin-telephone="true"
             tabIndex={-1}
             aria-hidden
             autoComplete="off"
