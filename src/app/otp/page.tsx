@@ -14,7 +14,7 @@ export const metadata: Metadata = {
  * and takes its behaviour from the app's OTPScreen, which is the version of this
  * step users of the product already know.
  *
- * The 15 minutes in the subtitle is the funnel's own pending window, which is a limit
+ * The 5 minutes in the subtitle is the funnel's own pending window, which is a limit
  * this side genuinely enforces - the API's challenge carries its own `expires_at`, and
  * quoting a number we don't control would be a promise we can't keep. Whichever runs
  * out first, the screen's dead end is the same and it offers a fresh number.
@@ -29,7 +29,7 @@ export default function OtpPage() {
   return (
     <FunnelShell
       title="Enter your verification code"
-      subtitle="We texted you a 6-digit code. Enter it within 15 minutes."
+      subtitle="We have text you a 6-digit code.  Enter it within the next 5 minutes in order to receive your Likeness Health Score and our recommendations."
     >
       <OtpForm />
     </FunnelShell>

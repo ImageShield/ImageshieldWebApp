@@ -25,7 +25,7 @@ import { verifyOtp, resendOtp } from "@/lib/browser-auth";
  * and `/calculating` does the write with that session, retrying as often as it likes.
  *
  *   code     typing, resending, verifying - the screen as drawn.
- *   expired  the pending challenge cookie is gone (15 minutes), so neither verifying
+ *   expired  the pending challenge cookie is gone (5 minutes), so neither verifying
  *            nor resending can work - both answer 401. The only way on is a new
  *            number, so that is the only thing offered.
  *   blocked  the API refused the NUMBER, not the code: its last account was deleted
@@ -276,7 +276,7 @@ export function OtpForm() {
           {error ?? "Your code expired."}
         </p>
         <p className="mt-3 text-[14px] leading-[21px] text-black/45">
-          Codes are only good for 15 minutes. Enter your number again and we&apos;ll
+          Codes are only good for 5 minutes. Enter your number again and we&apos;ll
           text you a new one.
         </p>
         <Link
