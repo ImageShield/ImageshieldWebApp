@@ -349,22 +349,27 @@ describe("DetailsForm", () => {
     ).toBeNull();
   });
 
-  it("keeps the button disabled until all three boxes are ticked", () => {
+  it("labels the promotional box optional and doesn't require it", () => {
+    render(<DetailsForm />);
+    const promo = screen.getByRole("checkbox", { name: SMS_PROMO });
+    expect(promo.closest("label")?.textContent).toMatch(/opt out\. \(optional\)$/i);
+  });
+
+  it("keeps the button disabled until the two required boxes are ticked", () => {
     render(<DetailsForm />);
     fillDetails();
     const disabled = () => (submitButton() as HTMLButtonElement).disabled;
     expect(disabled()).toBe(true);
 
-    // Each box on its own leaves the button locked.
+    // Each required box on its own leaves the button locked.
     fireEvent.click(screen.getByRole("checkbox", { name: CONFIRM }));
     expect(disabled()).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: SMS_TXN }));
-    expect(disabled()).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: SMS_PROMO }));
+    // The promotional box stays unticked: it's optional.
     expect(disabled()).toBe(false);
 
-    // Clearing any one re-locks it.
-    fireEvent.click(screen.getByRole("checkbox", { name: SMS_PROMO }));
+    // Clearing a required one re-locks it.
+    fireEvent.click(screen.getByRole("checkbox", { name: SMS_TXN }));
     expect(disabled()).toBe(true);
   });
 

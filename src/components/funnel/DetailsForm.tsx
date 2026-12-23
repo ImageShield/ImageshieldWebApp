@@ -136,8 +136,9 @@ export function DetailsForm() {
      dates; the API's required `date_of_birth` gets a fixed placeholder server-side
      (`SYNTHETIC_ADULT_DOB`), and only this boolean ever leaves the browser. */
   const [ageConfirmed, setAgeConfirmed] = useState(false);
-  /* The two SMS opt-ins that sit under the phone field. Both start unticked, and
-     both are required to send - see the submit guard and the button's `disabled`.
+  /* The two SMS opt-ins that sit under the phone field. Both start unticked. The
+     first is required to send - see the submit guard and the button's `disabled`;
+     the promotional one is optional and labelled so.
      Nothing carries them past the browser yet: there is no field for consent on
      `validateContact`/`startOtp`, so they gate the send but aren't recorded. */
   const [smsConsent, setSmsConsent] = useState(false);
@@ -187,9 +188,9 @@ export function DetailsForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    /* The button is already disabled without all three ticks; this covers anything
+    /* The button is already disabled without the two required ticks; this covers anything
        that submits the form some other way. The server refuses it regardless. */
-    if (sending || !ageConfirmed || !smsConsent || !smsMarketing) return;
+    if (sending || !ageConfirmed || !smsConsent) return;
     /* Again at the moment of sending, so the code can't go out in the gap before the
        redirect above lands. */
     if (declaresMinor(readFunnel().answers)) {
@@ -440,9 +441,9 @@ export function DetailsForm() {
           checked={smsConsent}
           onChange={setSmsConsent}
         >
-          I agree to receive verification codes and report alerts from ImageShield by
-          text. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to
-          opt out or HELP for help.{" "}
+          I agree to receive verification codes and report alerts from
+          ImageShield by text. Message frequency varies. Msg &amp; data rates
+          may apply. Reply STOP to opt out or HELP for help.{" "}
           <LegalLink href={PRIVACY_POLICY_URL}>Privacy Policy</LegalLink>
           {" | "}
           <LegalLink href={TERMS_URL}>Terms</LegalLink>
@@ -455,8 +456,9 @@ export function DetailsForm() {
           onChange={setSmsMarketing}
         >
           Yes, I&apos;d also like to receive promotional offers from ImageShield by
-          text. Up to 4 messages per month. Msg &amp; data rates may apply. Consent is
-          not a condition of purchase. Reply STOP to opt out.
+          text. Up to 4 messages per month. Msg &amp; data rates may apply. Consent
+          is not a condition of purchase. Reply STOP to opt out.{" "}
+          <span className="font-semibold text-ink">(Optional)</span>
         </ConsentCheckbox>
 
         {/* In place of the date-of-birth field, which is gone: the funnel no longer
@@ -527,12 +529,12 @@ export function DetailsForm() {
          * screen where the request goes out over SMS and can genuinely take a
          * few seconds. So the dim is kept for "can't press this yet" and the
          * sweep carries "pressed, working": full brand purple, with a band of
-         * light crossing it for as long as the code is in flight. Until all three
-         * consent boxes are ticked it is "can't press this yet".
+         * light crossing it for as long as the code is in flight. Until the two
+         * required boxes are ticked it is "can't press this yet".
          */}
         <button
           type="submit"
-          disabled={sending || !ageConfirmed || !smsConsent || !smsMarketing}
+          disabled={sending || !ageConfirmed || !smsConsent}
           aria-busy={sending}
           className={`flex h-14 items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
             sending ? "shimmer" : "disabled:opacity-40"
