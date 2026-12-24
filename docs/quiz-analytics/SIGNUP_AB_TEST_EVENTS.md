@@ -16,11 +16,16 @@ kept in that browser, so a returning visitor gets the same one.
 | `a` (today's) | name, email and phone on one form → 6-digit code → score |
 | `b` (new) | name and email → link in an email to verify it → score → phone → 6-digit code → full report |
 
-The split runs only in a build with `NEXT_PUBLIC_SIGNUP_AB_TEST=on`. Until then every
-visitor is in flow a, and `flow` is always `"a"`.
+The split runs only in a build with `NEXT_PUBLIC_SIGNUP_AB_TEST=on`. Without it every
+visitor is in flow a and `flow` is always `"a"` - including visitors whose browser was
+put in flow b while the test ran, and anyone opening a `?flow=b` link. Switching the
+build variable off is therefore a kill switch; switching it back on returns each
+browser to the flow it had.
 
-Testers can force a flow with `?flow=a` or `?flow=b` on any page; the choice is kept.
-These links are for testing only and should never go to real visitors.
+In a build with the switch on, testers can force a flow with `?flow=a` or `?flow=b` on
+any page; the choice is kept. These links are for testing only and should never go to
+real visitors. Whether they should work at all in a production build with the switch
+on is an open owner decision (see `docs/QA/FLOW_AB_QA_REPORT.md`).
 
 ## What changes in the data layer
 

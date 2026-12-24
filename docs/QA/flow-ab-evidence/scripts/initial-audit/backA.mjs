@@ -1,0 +1,12 @@
+import { launch, newCtx, watch, BASE, consent, doQuiz, tick, fillPhone, enterOtp, waitScore, apiCalls, record } from "./lib.mjs";
+const b = await launch(); const ctx = await newCtx(b); const log = ctx.__log; const p = watch(await ctx.newPage(), log);
+const ph = "2025" + String(Date.now()).slice(-6);
+await p.goto(BASE + "/quiz?flow=a"); await consent(p); await doQuiz(p);
+await p.locator('input[name="given-name"]').fill("Back"); await p.locator('input[name="family-name"]').fill("Test");
+await p.locator('input[name="email"]').fill("back" + ph + "@example.test");
+await fillPhone(p, ph); await tick(p, "sms-consent"); await tick(p, "age-confirmed");
+await p.getByRole("button", { name: "Get my score" }).click(); await enterOtp(p); await waitScore(p);
+const n0 = apiCalls(log, "/v1/quiz/responses").length;
+await p.goBack(); await p.waitForTimeout(3500);
+record("A4.1", `[${BASE}] flow a Back from /score re-posts answers?`, null, `url=${p.url()} POST responses +${apiCalls(log, "/v1/quiz/responses").length - n0}`);
+await b.close();

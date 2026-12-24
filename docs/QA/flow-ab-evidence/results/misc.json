@@ -1,0 +1,36 @@
+{
+ "results": [
+  {
+   "id": "ST.1",
+   "name": "localStorage blocked + ?flow=b: where does the quiz end",
+   "pass": null,
+   "detail": "http://localhost:3100/email"
+  },
+  {
+   "id": "ST.2",
+   "name": "storage blocked: email submit loops back and re-sends",
+   "pass": true,
+   "detail": "url=http://localhost:3100/email saves=1 emails=1 errors=0"
+  }
+ ],
+ "sizes": {
+  "branch /quiz": "266 KB",
+  "branch /quiz/questions": "253 KB",
+  "branch /details": "283 KB",
+  "branch /otp": "290 KB",
+  "branch /calculating": "414 KB",
+  "branch /score": "321 KB",
+  "branch /email": "252 KB",
+  "branch /check-email": "293 KB",
+  "branch /preview": "293 KB",
+  "main /quiz": "266 KB",
+  "main /quiz/questions": "249 KB",
+  "main /details": "249 KB",
+  "main /otp": "296 KB",
+  "main /calculating": "266 KB",
+  "main /score": "265 KB",
+  "main /email": "HTTP 404",
+  "main /check-email": "HTTP 404",
+  "main /preview": "HTTP 404"
+ }
+}

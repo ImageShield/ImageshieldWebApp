@@ -1,0 +1,43 @@
+     × one request at a time: coming back to the page during a check starts no second one 66ms
+     × stops asking while the page is hidden, including the check already scheduled 54ms
+     × does nothing with an answer that arrives after the page has gone 25ms
+     × says so, sends nothing and stays 523ms
+     × /quiz/questions (held): a unverified code ends on Welcome back, not a blank page 1053ms
+     × /quiz/questions (held): a ready code ends on Welcome back, not a blank page 1006ms
+     × /quiz (not held): shows the landing page, then offers to continue 1012ms
+     × a gone code shows the quiz after the check, and the code is dropped 1005ms
+     × asks the API once 1010ms
+     × ignores ?flow=b: the URL can't turn flow b on 6ms
+     × ignores a stored b, so switching off moves those visitors back to flow a 2ms
+     × leaves the stored assignment alone, so switching back on returns each visitor to theirs 23ms
+     × is flow a when localStorage throws, even with ?flow=b 5ms
+     × is flow a when the pick can't be stored, rather than a fresh pick on every call 3ms
+     × /email sends the visitor to flow a's details step and calls nothing 68ms
+     × /check-email sends the visitor to flow a's details step and calls nothing 31ms
+     × /preview sends the visitor to flow a's details step and calls nothing 46ms
+     × flow a: does not post the same answers twice, and goes back to the score 4541ms
+     × flow b: after a claim, the claimed answers are not posted again 4219ms
+     × flow b: after 'No, keep my earlier answers', the new answers are never posted 4620ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 20 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/lib/flow.test.ts > with the split switched off > ignores ?flow=b: the URL can't turn flow b on
+ FAIL  src/lib/flow.test.ts > with the split switched off > ignores a stored b, so switching off moves those visitors back to flow a
+ FAIL  src/lib/flow.test.ts > with the split switched off > leaves the stored assignment alone, so switching back on returns each visitor to theirs
+ FAIL  src/lib/flow.test.ts > without working localStorage > is flow a when localStorage throws, even with ?flow=b
+ FAIL  src/lib/flow.test.ts > without working localStorage > is flow a when the pick can't be stored, rather than a fresh pick on every call
+ FAIL  src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > one request at a time: coming back to the page during a check starts no second one
+ FAIL  src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > stops asking while the page is hidden, including the check already scheduled
+ FAIL  src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > does nothing with an answer that arrives after the page has gone
+ FAIL  src/components/funnel/EmailForm.test.tsx > EmailForm when this device can't keep the saved answers > says so, sends nothing and stays
+ FAIL  src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /email sends the visitor to flow a's details step and calls nothing
+ FAIL  src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /check-email sends the visitor to flow a's details step and calls nothing
+ FAIL  src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /preview sends the visitor to flow a's details step and calls nothing
+ FAIL  src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz/questions (held): a unverified code ends on Welcome back, not a blank page
+ FAIL  src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz/questions (held): a ready code ends on Welcome back, not a blank page
+ FAIL  src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz (not held): shows the landing page, then offers to continue
+ FAIL  src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > a gone code shows the quiz after the check, and the code is dropped
+ FAIL  src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > asks the API once
+ FAIL  src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow a: does not post the same answers twice, and goes back to the score
+ FAIL  src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow b: after a claim, the claimed answers are not posted again
+ FAIL  src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow b: after 'No, keep my earlier answers', the new answers are never posted
+ Test Files  6 failed | 39 passed (45)
+      Tests  20 failed | 581 passed (601)

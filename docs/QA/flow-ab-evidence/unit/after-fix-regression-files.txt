@@ -1,0 +1,56 @@
+ ✓ src/lib/flow.test.ts > currentFlow > picks a on a low draw and b on a high one, 50/50 4ms
+ ✓ src/lib/flow.test.ts > currentFlow > keeps the first pick in localStorage, so a returning visitor gets the same flow 1ms
+ ✓ src/lib/flow.test.ts > currentFlow > lets ?flow= force either flow, and keeps the forced one for the next screen 1ms
+ ✓ src/lib/flow.test.ts > currentFlow > ignores a ?flow= that is neither a nor b 0ms
+ ✓ src/lib/flow.test.ts > currentFlow > stores only a or b, and replaces anything else it finds 0ms
+ ✓ src/lib/flow.test.ts > with the split switched off > puts everyone in flow a, and stores nothing, so switching on later still splits them 0ms
+ ✓ src/lib/flow.test.ts > with the split switched off > ignores ?flow=b: the URL can't turn flow b on 0ms
+ ✓ src/lib/flow.test.ts > with the split switched off > ignores a stored b, so switching off moves those visitors back to flow a 0ms
+ ✓ src/lib/flow.test.ts > with the split switched off > leaves the stored assignment alone, so switching back on returns each visitor to theirs 0ms
+ ✓ src/lib/flow.test.ts > without working localStorage > is flow a when localStorage throws, even with ?flow=b 2ms
+ ✓ src/lib/flow.test.ts > without working localStorage > is flow a when the pick can't be stored, rather than a fresh pick on every call 1ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz/questions (held): a unverified code ends on Welcome back, not a blank page 204ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz/questions (held): a ready code ends on Welcome back, not a blank page 58ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > /quiz (not held): shows the landing page, then offers to continue 49ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > a gone code shows the quiz after the check, and the code is dropped 39ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate when the check takes a moment (QA F-02) > asks the API once 42ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > one request at a time: coming back to the page during a check starts no second one 103ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > stops asking while the page is hidden, including the check already scheduled 21ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > does nothing with an answer that arrives after the page has gone 20ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail polling lifecycle (QA F-05) > asks no more once the page has gone 23ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > offers to continue to Check your email while the link is unopened 20ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > offers to continue to the score once the email is verified 17ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > shows nothing from the quiz: no name, email, score or date 9ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > starts again: drops the code and the answers, and shows the quiz 27ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > drops a gone code without asking 4ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > drops a retake code without asking 5ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > does nothing in flow a, whatever is stored 1ms
+ ✓ src/components/funnel/ResumeGate.test.tsx > ResumeGate > does nothing without a code 1ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > names the address and offers the right mail button, in a new tab 147ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > has no button for an address it doesn't know 25ms
+ ✓ src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /email sends the visitor to flow a's details step and calls nothing 92ms
+ ✓ src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /check-email sends the visitor to flow a's details step and calls nothing 30ms
+ ✓ src/components/funnel/FlowBKillSwitch.test.tsx > flow b screens with the split switched off > /preview sends the visitor to flow a's details step and calls nothing 25ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > asks every 3 seconds, and shows the score once the link is opened 86ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > asks at once when the page becomes visible again 21ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > drops the code and starts the quiz when it is gone 16ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm when this device can't keep the saved answers > says so, sends nothing and stays 325ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > asks for no phone and has no 18+ or SMS boxes 19ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > is kept out of HubSpot's collected-forms capture 6ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > starts the email box unticked 16ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > saves the answers, keeps the code with the name and email, and goes to Check your email 50ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > checks the email before sending anything 23ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > sends a stale quiz back to be answered again, with the definition re-fetched 30ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > shows the rate limit in minutes 36ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > replaces the code on a Change email, filled with the names already given 30ms
+ ✓ src/components/funnel/EmailForm.test.tsx > EmailForm (flow b) > turns away an under-18 answer 6ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > stops after 30 minutes and offers a button that checks once 269ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > holds the resend for 30 seconds after each send 58ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > offers Change email while the answers are in the tab, and Start again when not 23ms
+ ✓ src/components/funnel/CheckEmail.test.tsx > CheckEmail > sends a browser with no code back to the email step 4ms
+ ✓ src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow a: does not post the same answers twice, and goes back to the score 1431ms
+ ✓ src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow a: still posts answers the visitor went back and changed 2469ms
+ ✓ src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow b: after a claim, the claimed answers are not posted again 1240ms
+ ✓ src/components/quiz/Calculating.resubmit.test.tsx > Calculating reached again after the score (Back from /score) > flow b: after 'No, keep my earlier answers', the new answers are never posted 1324ms
+ Test Files  6 passed (6)
+      Tests  54 passed (54)

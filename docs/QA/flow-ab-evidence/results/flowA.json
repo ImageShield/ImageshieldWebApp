@@ -1,0 +1,271 @@
+{
+ "results": [
+  {
+   "id": "A1.1",
+   "name": "quiz completion routes to /details in flow a",
+   "pass": true,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "A1.2",
+   "name": "Get my score disabled with no consents",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.3",
+   "name": "still disabled with only SMS consent",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.4",
+   "name": "still disabled with only 18+",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.5",
+   "name": "enabled with SMS + 18+, promo unticked (optional)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.6",
+   "name": "flow a keeps HubSpot hidden phone field",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.7",
+   "name": "flow a details form is still collectable by HubSpot (no do-not-collect)",
+   "pass": true,
+   "detail": "null"
+  },
+  {
+   "id": "A1.8",
+   "name": "score page renders with the number",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.9",
+   "name": "events: quiz_finished, details_submitted, code_verified, score_shown",
+   "pass": true,
+   "detail": "quiz_start,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_complete,details_submitted,code_verified,score_shown"
+  },
+  {
+   "id": "A1.10",
+   "name": "every event carries flow=a",
+   "pass": true,
+   "detail": "a"
+  },
+  {
+   "id": "A1.11",
+   "name": "no flow b events in flow a",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.12",
+   "name": "no duplicate step events",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.13",
+   "name": "flow a never calls saved-answers routes",
+   "pass": true,
+   "detail": "GET /v1/quiz | POST /v1/auth/otp | POST /v1/auth/otp/verify | GET /v1/me | PATCH /v1/me/profile | POST /v1/me/email | GET /v1/quiz | POST /v1/quiz/responses | GET /v1/me | GET /v1/me/score"
+  },
+  {
+   "id": "A1.14",
+   "name": "no saved-answers code in storage in flow a",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.15",
+   "name": "no HubSpot Forms API call in flow a",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.16",
+   "name": "refresh on /score keeps the score",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.17",
+   "name": "refresh on score does not re-fire step events",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A1.18",
+   "name": "signed-in returning user finishing quiz again: where does it go",
+   "pass": null,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "A2.1",
+   "name": "wrong OTP shows an error and stays on /otp",
+   "pass": true,
+   "detail": "Enter your verification code / We have text you a 6-digit code. Enter it within the next 5 minutes in order to receive your Likeness Health Score and our recommendations. / That code isn't right"
+  },
+  {
+   "id": "A2.2",
+   "name": "wrong OTP does not fire code_verified",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A2.3",
+   "name": "existing account with completed quiz: destination after OTP",
+   "pass": null,
+   "detail": "http://localhost:3100/score"
+  },
+  {
+   "id": "A3.1",
+   "name": "OTP send network failure shows an error and stays on /details",
+   "pass": true,
+   "detail": "Country calling code / Couldn't send your code. Please try again."
+  },
+  {
+   "id": "A3.2",
+   "name": "failed send does not fire details_submitted",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "A3.3",
+   "name": "back from /details goes to the last question",
+   "pass": true,
+   "detail": "http://localhost:3100/quiz/questions?q=6"
+  },
+  {
+   "id": "A3.4",
+   "name": "forward returns to /details with fields kept",
+   "pass": false,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "A3.5",
+   "name": "refresh on /details keeps typed fields",
+   "pass": false,
+   "detail": ""
+  }
+ ],
+ "out": {
+  "A1_events": [
+   {
+    "event": "quiz_start",
+    "quiz_version": "likeness-health-v17",
+    "question_number": 1,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "age",
+    "question_number": 1,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "gender",
+    "question_number": 2,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "platforms",
+    "question_number": 3,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "prior_misuse",
+    "question_number": 4,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "posting_volume",
+    "question_number": 5,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_answer",
+    "quiz_version": "likeness-health-v17",
+    "question": "monitoring_method",
+    "question_number": 6,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "quiz_complete",
+    "quiz_version": "likeness-health-v17",
+    "question_count": 6,
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "details_submitted",
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "code_verified",
+    "flow": "a",
+    "page_variant": "direct"
+   },
+   {
+    "event": "score_shown",
+    "flow": "a",
+    "page_variant": "direct"
+   }
+  ],
+  "A1_calls": [
+   "GET /v1/quiz",
+   "POST /v1/auth/otp",
+   "POST /v1/auth/otp/verify",
+   "GET /v1/me",
+   "PATCH /v1/me/profile",
+   "POST /v1/me/email",
+   "GET /v1/quiz",
+   "POST /v1/quiz/responses",
+   "GET /v1/me",
+   "GET /v1/me/score"
+  ],
+  "A1_external": [
+   "js.hs-scripts.com",
+   "www.googletagmanager.com"
+  ],
+  "A1_console": [
+   "[error] Failed to load resource: net::ERR_FAILED",
+   "[error] Failed to load resource: net::ERR_FAILED",
+   "[warning] score response: risk_factors is not a list; card hidden",
+   "[warning] score response: general_recommendations is not a list; card hidden",
+   "[error] Failed to load resource: net::ERR_FAILED",
+   "[error] Failed to load resource: net::ERR_FAILED",
+   "[warning] score response: risk_factors is not a list; card hidden",
+   "[warning] score response: general_recommendations is not a list; card hidden",
+   "[error] Failed to load resource: net::ERR_FAILED",
+   "[error] Failed to load resource: net::ERR_FAILED"
+  ],
+  "A1_errors": [],
+  "A2_text": "Download\nFAQ\nHow It Works\nPricing\nPrivacy\nPatents\n\nYour Likeness Health ReportSM\n\nTesta, your risk of likeness abuse is Moderate.\n62\n0\n50\n80\n100\n\nHigh Risk\n\n0–49\n\nModerate Risk\n\n50–79\n\nLow Risk\n\n80–100\n\nA Likeness Health Score of 62 indicates that you are at a Moderate risk for likeness theft and misuse online.\n\nDownload the ImageShield app for personalized recommendations on how you can improve y"
+ }
+}

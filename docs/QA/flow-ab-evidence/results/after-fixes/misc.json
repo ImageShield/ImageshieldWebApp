@@ -1,0 +1,57 @@
+{
+ "results": [
+  {
+   "id": "ST.1",
+   "name": "localStorage blocked + ?flow=b (switch on): visitor is in flow a → /details",
+   "pass": true,
+   "detail": "http://localhost:3300/details"
+  },
+  {
+   "id": "ST.2",
+   "name": "storage blocked: no saved-answers call, no email, no page error",
+   "pass": true,
+   "detail": "saves=0 errors=0"
+  },
+  {
+   "id": "ST.3",
+   "name": "storage blocked: /email by URL hands over to flow a (not a blank or dead-end page)",
+   "pass": true,
+   "detail": "http://localhost:3300/details"
+  },
+  {
+   "id": "ST.4",
+   "name": "code can't be kept: message on /email, nothing saved or emailed, no redirect",
+   "pass": true,
+   "detail": "Your browser isn't letting this site save your progress, which this step needs. Allow cookies and site data for this site, then try again. | ImageShield - Where should we send your score?"
+  }
+ ],
+ "sizes": {
+  "branch-off /quiz": "434 KB",
+  "branch-off /quiz/questions": "273 KB",
+  "branch-off /details": "283 KB",
+  "branch-off /otp": "290 KB",
+  "branch-off /calculating": "253 KB",
+  "branch-off /score": "304 KB",
+  "branch-off /email": "327 KB",
+  "branch-off /check-email": "314 KB",
+  "branch-off /preview": "327 KB",
+  "branch-on /quiz": "283 KB",
+  "branch-on /quiz/questions": "253 KB",
+  "branch-on /details": "253 KB",
+  "branch-on /otp": "321 KB",
+  "branch-on /calculating": "267 KB",
+  "branch-on /score": "321 KB",
+  "branch-on /email": "332 KB",
+  "branch-on /check-email": "455 KB",
+  "branch-on /preview": "324 KB",
+  "main /quiz": "411 KB",
+  "main /quiz/questions": "387 KB",
+  "main /details": "236 KB",
+  "main /otp": "279 KB",
+  "main /calculating": "417 KB",
+  "main /score": "265 KB",
+  "main /email": "HTTP 404",
+  "main /check-email": "HTTP 404",
+  "main /preview": "HTTP 404"
+ }
+}

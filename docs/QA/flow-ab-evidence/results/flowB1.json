@@ -1,0 +1,349 @@
+{
+ "results": [
+  {
+   "id": "BA.0",
+   "name": "flow b: quiz completion routes to /email",
+   "pass": true,
+   "detail": "http://localhost:3100/email"
+  },
+  {
+   "id": "BA.1",
+   "name": "empty submit is blocked, nothing sent",
+   "pass": true,
+   "detail": "alert=Enter your first name|ImageShield - Where should we send your score? native=Please fill in this field."
+  },
+  {
+   "id": "BA.2",
+   "name": "invalid email blocked, nothing sent",
+   "pass": true,
+   "detail": "alert=Enter a valid email address|ImageShield - Where should we send your score? native=Please include an '@' in the email address. 'not-an-email' is missing an '@'."
+  },
+  {
+   "id": "BA.3",
+   "name": "blank first name: accepted or rejected?",
+   "pass": null,
+   "detail": "sent=0 alert=Enter your first name|ImageShield - Where should we send your score? native=Please fill in this field."
+  },
+  {
+   "id": "BA.4",
+   "name": "API 500: error shown, stays on /email, no code stored",
+   "pass": true,
+   "detail": "We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?"
+  },
+  {
+   "id": "BA.5",
+   "name": "429: rate-limit message shown",
+   "pass": true,
+   "detail": "Too many attempts. Try again in 2 minutes.|ImageShield - Where should we send your score?"
+  },
+  {
+   "id": "BA.6",
+   "name": "network failure: error shown, stays",
+   "pass": true,
+   "detail": "We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?"
+  },
+  {
+   "id": "BA.7",
+   "name": "failed submits don't fire details_submitted",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BA.8",
+   "name": "slow network: button shows Sending… and is disabled",
+   "pass": true,
+   "detail": "Sending…"
+  },
+  {
+   "id": "BA.9",
+   "name": "double click sends exactly one save",
+   "pass": true,
+   "detail": "1 POSTs"
+  },
+  {
+   "id": "BA.10",
+   "name": "save body: marketing ticked is sent as true",
+   "pass": true,
+   "detail": "{\"quiz_version\":\"likeness-health-v17\",\"answers\":[\"age\",\"gender\",\"platforms\",\"prior_misuse\",\"posting_volume\",\"q_il8uju\"],\"email\":\"nolast.my17m6dc@example.test\",\"first_name\":\"Bea\",\"marketing_email_opt_in\":true}"
+  },
+  {
+   "id": "BA.11",
+   "name": "save body: blank last name handled",
+   "pass": true,
+   "detail": "last_name=undefined"
+  },
+  {
+   "id": "BA.12",
+   "name": "resume code stored in localStorage only (not URL, not sessionStorage)",
+   "pass": true,
+   "detail": "code,expiresAt,firstName,email"
+  },
+  {
+   "id": "BA.13",
+   "name": "details_submitted fired once with flow=b",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BA.14",
+   "name": "no HubSpot Forms API call before verification",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BA.15",
+   "name": "/email form has data-hs-do-not-collect",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BA.16",
+   "name": "marketing unticked is sent as false",
+   "pass": true,
+   "detail": "{\"quiz_version\":\"likeness-health-v17\",\"email\":\"inactive.my17m6dc@example.test\",\"first_name\":\"Bea\",\"last_name\":\"Tester\",\"marketing_email_opt_in\":false}"
+  },
+  {
+   "id": "BA.17",
+   "name": "QUIZ_VERSION_INACTIVE: back to question 1",
+   "pass": true,
+   "detail": "http://localhost:3100/quiz/questions"
+  },
+  {
+   "id": "BA.18",
+   "name": "QUIZ_VERSION_INACTIVE: user is told why",
+   "pass": false,
+   "detail": "Download / FAQ / How It Works / Pricing / Privacy / Patents /  / LIKENESS HEALTH QUIZ (1/6) /  / What's your age? / Under 18 / 18-24 / 25-34 / 35-54 / 55+"
+  },
+  {
+   "id": "BA.19",
+   "name": "quiz definition re-fetched after inactive",
+   "pass": true,
+   "detail": "2 GET /v1/quiz"
+  },
+  {
+   "id": "BB.1",
+   "name": "check-email shows the address and provider button",
+   "pass": true,
+   "detail": "Download / FAQ / How It Works / Pricing / Privacy / Patents"
+  },
+  {
+   "id": "BB.2",
+   "name": "polls every ~3s while visible",
+   "pass": true,
+   "detail": "3 checks in 10s, gaps 3012,3008ms"
+  },
+  {
+   "id": "BB.3",
+   "name": "no polling while hidden",
+   "pass": false,
+   "detail": "1 checks in 9s hidden"
+  },
+  {
+   "id": "BB.4",
+   "name": "checks immediately when visible again",
+   "pass": true,
+   "detail": "4ms"
+  },
+  {
+   "id": "BB.5",
+   "name": "visibility flips during an in-flight check don't multiply polling",
+   "pass": false,
+   "detail": "9 checks in 12s (expect ≤4 at 3s + 1.5s latency)"
+  },
+  {
+   "id": "BB.6",
+   "name": "resend sends a new link",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.7",
+   "name": "resend cooldown: disabled with countdown",
+   "pass": true,
+   "detail": "Send it again in 30s"
+  },
+  {
+   "id": "BB.8",
+   "name": "refresh on /check-email stays and keeps polling",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.9",
+   "name": "same browser, new tab on /quiz: 'Welcome back' resume prompt",
+   "pass": false,
+   "detail": "Download / FAQ / How It Works / Pricing / Privacy / Patents / Our Likeness Health Quiz will determine your risk of likeness theft an"
+  },
+  {
+   "id": "BB.10",
+   "name": "resume prompt shows no quiz answers / email",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.11",
+   "name": "another browser: no resume prompt, no code, flow not b (switch off)",
+   "pass": true,
+   "detail": "{}"
+  },
+  {
+   "id": "BB.12",
+   "name": "bogus verify token → error page (stand-in only)",
+   "pass": true,
+   "detail": "410"
+  },
+  {
+   "id": "BB.13",
+   "name": "verify link opens OK (stand-in page)",
+   "pass": true,
+   "detail": "Email verified. Go back to the page where you took the quiz to see your score."
+  },
+  {
+   "id": "BB.14",
+   "name": "verify page URL carries no resume code",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.15",
+   "name": "check-email moves to /preview within one poll",
+   "pass": true,
+   "detail": "1351ms"
+  },
+  {
+   "id": "BB.16",
+   "name": "re-opening the link before the claim (stand-in: 200 again)",
+   "pass": null,
+   "detail": "200"
+  },
+  {
+   "id": "BB.17",
+   "name": "HubSpot Forms API sent once after verification (marketing consent given)",
+   "pass": true,
+   "detail": "1 sends"
+  },
+  {
+   "id": "BB.18",
+   "name": "HubSpot body: only firstname + email, no code, pageUri without query",
+   "pass": true,
+   "detail": "{\"fields\":[{\"objectTypeId\":\"0-1\",\"name\":\"firstname\",\"value\":\"Bea\"},{\"objectTypeId\":\"0-1\",\"name\":\"email\",\"value\":\"verify.my17m6dc@gmail.com\"}],\"context\":{\"pageUri\":\"http://localhost:3100/check-email\",\"pageName\":\"ImageShield - Check your email\"}}"
+  },
+  {
+   "id": "BB.19",
+   "name": "HubSpot not re-sent when another tab sees 'ready'",
+   "pass": true,
+   "detail": "1 sends"
+  },
+  {
+   "id": "BB.20",
+   "name": "email_verified + score_preview_shown fired once in this tab",
+   "pass": true,
+   "detail": "email_verified,score_preview_shown"
+  },
+  {
+   "id": "BB.21",
+   "name": "second tab re-fires email_verified (per-tab dedupe)",
+   "pass": null,
+   "detail": ""
+  },
+  {
+   "id": "BB.22",
+   "name": "browser restart: resume prompt offered",
+   "pass": false,
+   "detail": ""
+  },
+  {
+   "id": "BB.23",
+   "name": "after restart, /preview (via prompt or direct URL) shows the preview",
+   "pass": true,
+   "detail": "http://localhost:3100/preview"
+  },
+  {
+   "id": "BB.24",
+   "name": "Change email prefills names and marketing choice",
+   "pass": true,
+   "detail": "[\"Cara\",\"Changer\",true]"
+  },
+  {
+   "id": "BB.25",
+   "name": "Change email saves again with a new code",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.26",
+   "name": "offline: page stays usable, no crash",
+   "pass": true,
+   "detail": "no message"
+  },
+  {
+   "id": "BB.27",
+   "name": "polling resumes after reconnect",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.28",
+   "name": "after 30 min polling stops and 'I've opened the link' appears",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.29",
+   "name": "no polling after timeout",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BB.30",
+   "name": "manual check after timeout moves to /preview",
+   "pass": true,
+   "detail": "http://localhost:3100/preview"
+  },
+  {
+   "id": "BB.31",
+   "name": "old (pre-change) email's link: still verifies? (stand-in)",
+   "pass": null,
+   "detail": "old code orphaned server-side; backend behaviour unverified"
+  }
+ ],
+ "out": {
+  "saveBody": {
+   "quiz_version": "likeness-health-v17",
+   "answers": [
+    "age",
+    "gender",
+    "platforms",
+    "prior_misuse",
+    "posting_volume",
+    "q_il8uju"
+   ],
+   "email": "nolast.my17m6dc@example.test",
+   "first_name": "Bea",
+   "marketing_email_opt_in": true
+  },
+  "emailExternal": [
+   "js.hs-scripts.com",
+   "www.googletagmanager.com"
+  ],
+  "hsBody": {
+   "fields": [
+    {
+     "objectTypeId": "0-1",
+     "name": "firstname",
+     "value": "Bea"
+    },
+    {
+     "objectTypeId": "0-1",
+     "name": "email",
+     "value": "verify.my17m6dc@gmail.com"
+    }
+   ],
+   "context": {
+    "pageUri": "http://localhost:3100/check-email",
+    "pageName": "ImageShield - Check your email"
+   }
+  },
+  "tab2Events": []
+ }
+}
