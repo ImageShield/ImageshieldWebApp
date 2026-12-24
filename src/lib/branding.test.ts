@@ -24,6 +24,7 @@ const SERVICE_MARK = /^(℠|™|\s*<(sup|span)[^>]*>\s*(SM|℠|™)\s*<\/\2>)/;
 const MARKED_PLACES: Record<string, number> = {
   "app/details/page.tsx": 1,
   "app/email/page.tsx": 1, // flow b's details title, as /details carries it
+  "app/check-email/page.tsx": 1, // flow b: the subtitle, as 0b1a2e6 set it
   "components/score/ScorePreview.tsx": 2, // flow b: the label over the score + its loader
   "app/api/share/score-card/route.tsx": 2, // card title + the headline drawn by `Marked`
   "components/quiz/Calculating.tsx": 1,
