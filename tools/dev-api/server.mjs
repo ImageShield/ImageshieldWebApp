@@ -62,7 +62,16 @@ const config = {
    *   fixture   send the placeholder rows below, to see both cards with test data.
    */
   insights: process.env.DEV_API_INSIGHTS ?? "absent",
+  /** Where the quiz runs, for the "come back" links the demo inbox shows. */
+  appUrl: (process.env.DEV_APP_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
 };
+
+/**
+ * What the real system would have sent - verify emails, marketing's "come back" emails
+ * and SMS codes - kept for the demo inbox at GET /inbox, newest first. Nothing is sent.
+ */
+const outbox = [];
+const note = (message) => outbox.unshift({ at: new Date(), ...message });
 
 /** A real `GET /v1/quiz` response, captured from the live API. Recapture it when the
  *  server edits the quiz. Nothing under src/ mirrors it any more: the screens fetch
@@ -101,9 +110,9 @@ const draftStatus = (draft) => {
 const printVerifyLink = (code) => {
   const token = randomBytes(16).toString("hex");
   draftTokens.set(token, code);
-  console.log(
-    `      ↳ verify ${drafts.get(code).email}: http://localhost:${String(config.port)}/v1/quiz/saved-answers/verify?token=${token}`,
-  );
+  const link = `http://localhost:${String(config.port)}/v1/quiz/saved-answers/verify?token=${token}`;
+  console.log(`      ↳ verify ${drafts.get(code).email}: ${link}`);
+  note({ kind: "verify", to: drafts.get(code).email, link });
 };
 
 /* Stands in for the token HubSpot puts in marketing's "come back and finish" email. */
@@ -111,6 +120,7 @@ const printContinueToken = (code) => {
   const token = randomBytes(16).toString("hex");
   continueTokens.set(token, code);
   console.log(`      ↳ continue ${drafts.get(code).email}: ${token}`);
+  note({ kind: "continue", to: drafts.get(code).email, link: `${config.appUrl}/continue?t=${token}` });
 };
 
 /* The save takes these and nothing else: an unknown field is a 400 (contract §1). */
@@ -307,6 +317,7 @@ const ROUTES = {
     const id = `ch_${Math.random().toString(36).slice(2)}`;
     challenges.set(id, { phone: body.phone_e164, attempts: 0 });
     console.log(`      ↳ code for ${body.phone_e164} is ${config.otpCode}`);
+    note({ kind: "sms", to: body.phone_e164, code: config.otpCode });
     return send(res, 202, {
       challenge_id: id,
       expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
@@ -514,6 +525,28 @@ const ROUTES = {
     );
   },
 
+  /* The demo inbox: what would have been emailed or texted, as a page to click through
+     in front of people instead of copying links out of this terminal. Refreshes itself. */
+  "GET /inbox": (req, res) => {
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const time = (d) => d.toLocaleTimeString("en-GB");
+    const item = (m) => {
+      if (m.kind === "verify") {
+        return `<li><p class="meta">Email to <b>${esc(m.to)}</b> · ${time(m.at)}</p><h2>Verify your email address for ImageShield</h2><a class="btn" href="${esc(m.link)}" target="_blank" rel="noreferrer">Verify my email address</a></li>`;
+      }
+      if (m.kind === "continue") {
+        return `<li><p class="meta">Marketing email to <b>${esc(m.to)}</b> · ${time(m.at)} · one use; open it in another browser to show a second device</p><h2>Come back and finish</h2><a class="btn alt" href="${esc(m.link)}" target="_blank" rel="noreferrer">Continue</a></li>`;
+      }
+      return `<li><p class="meta">Text message to <b>${esc(m.to)}</b> · ${time(m.at)}</p><h2>Your ImageShield code is <span class="code">${esc(m.code)}</span></h2></li>`;
+    };
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>Demo inbox</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f6f5fb;color:#18181b}header{background:#3d168a;color:#fff;padding:16px 24px}header p{margin:4px 0 0;opacity:.8;font-size:13px}ul{list-style:none;margin:0 auto;padding:24px;max-width:640px;display:flex;flex-direction:column;gap:12px}li{background:#fff;border-radius:16px;padding:16px 20px;box-shadow:0 2px 10px rgba(56,14,153,.08)}h2{font-size:17px;margin:4px 0 12px}.meta{margin:0;font-size:12px;color:#71717a}.btn{display:inline-block;background:#6d3ce0;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:999px}.btn.alt{background:#fff;color:#3d168a;border:1.5px solid #6d3ce0}.code{font-family:ui-monospace,monospace;letter-spacing:2px;color:#6d3ce0}.empty{text-align:center;color:#71717a}</style></head>
+<body><header><b>Demo inbox</b> - what the fixture API would have emailed or texted. Nothing is sent.<p>Not the real API. Refreshes every 3 seconds.</p></header>
+<ul>${outbox.length ? outbox.slice(0, 30).map(item).join("") : '<li class="empty">Nothing yet. Finish the quiz and enter an email.</li>'}</ul></body></html>`);
+  },
+
   "POST /v1/quiz/saved-answers/resend": (req, res, body) => {
     const status = draftStatus(drafts.get(body.resume_code));
     if (status !== "unverified") return send(res, 200, { status });
@@ -605,6 +638,7 @@ const ANONYMOUS = new Set([
   "POST /v1/quiz/saved-answers/check",
   "POST /v1/quiz/saved-answers/score",
   "POST /v1/quiz/saved-answers/continue",
+  "GET /inbox",
 ]);
 
 createServer((req, res) => {
@@ -654,6 +688,7 @@ createServer((req, res) => {
       `  http://localhost:${String(config.port)}`,
       "",
       `  OTP code        ${config.otpCode} (any other 6 digits is rejected)`,
+      `  demo inbox      http://localhost:${String(config.port)}/inbox`,
       `  quiz            ${quiz.quiz_version}, ${String(quiz.questions.length)} questions, INVENTED keys`,
       `  score           ${String(config.score)} · ${config.band}`,
       `  access token    ${String(config.accessTtl)}s`,
