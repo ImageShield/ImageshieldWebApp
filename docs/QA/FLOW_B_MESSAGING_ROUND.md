@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 2026-12-24 |
 | **Base** | `dd1b9a8`, the merge of `92bf735` with teammate commit `0b1a2e6`. It was pushed and fast-forwarded to `main` this day, and Amplify job 30 deployed it to production. |
-| **This round's changes** | Uncommitted, on top of `dd1b9a8` |
+| **This round's changes** | `38ad532` (branding test) and `483747f` (messaging), on top of `dd1b9a8`, pushed to `main` |
 | **Backend** | The dev API was down all day (the backend engineer confirmed it). Every browser result here is from the local stand-in API, `tools/dev-api`. |
 
 ## Requirements
@@ -51,7 +51,7 @@
   - the three numbered steps and the spam hint;
   - the screen-reader "Opens in a new tab" note;
   - `aria-busy` on resend.
-- **The branding test.** `0b1a2e6` added a "®" to the `/check-email` subtitle, and `src/lib/branding.test.ts` failed on that commit alone. You chose to push without a fix, so the committed tip has 673 of 674 tests passing. The one-line fix (adding `/check-email` to the test's list) is in this round's uncommitted changes.
+- **The branding test.** `0b1a2e6` added a "®" to the `/check-email` subtitle, and `src/lib/branding.test.ts` failed on that commit alone. You chose to push without a fix, so the committed tip has 673 of 674 tests passing. The one-line fix (adding `/check-email` to the test's list) is `38ad532`.
 
 ## Checks
 
