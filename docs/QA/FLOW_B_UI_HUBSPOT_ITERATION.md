@@ -4,6 +4,7 @@
 |---|---|
 | **For** | Product owner, the stakeholder group, marketing (HubSpot), the backend team and privacy |
 | **Branch** | `feat/quiz-flow-b-ab-testing`, on top of `6d6e94f`; committed together with the CR-1, CR-2 and CR-4 fixes |
+| **Superseded** | The `/check-email` layout described below was replaced in the merge `dd1b9a8` by teammate commit `0b1a2e6`'s layout; its logic is identical. See `FLOW_B_MESSAGING_ROUND.md`. |
 | **Date** | 2026-12-24 |
 | **Rules kept** | No backend contract change. Flow B's journey and verification logic unchanged. Flow A unchanged. CR-1, CR-2 and CR-4 kept. Nothing committed, pushed, merged or deployed. |
 

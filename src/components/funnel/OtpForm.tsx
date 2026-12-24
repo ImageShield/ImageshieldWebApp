@@ -10,6 +10,7 @@ import { readFunnel, useFunnel, writeFunnel } from "@/lib/funnel-state";
 import { declaresMinor } from "@/lib/quiz";
 import { verifyOtp, resendOtp } from "@/lib/browser-auth";
 import { savedAnswersInPlay } from "@/lib/saved-answers";
+import { useFlowBClaim } from "@/lib/use-flow-b-claim";
 
 /**
  * The six-digit code, ported from the app's OTPScreen.
@@ -53,6 +54,8 @@ export function OtpForm() {
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(resendAfter ?? FALLBACK_COOLDOWN_S);
+  /* Flow b has seen its score already; its button names what the code opens. */
+  const flowB = useFlowBClaim();
   /* Where the number was typed, which every "different number" way out returns to:
      flow a's details form, or flow b's score screen. Known only once mounted - it
      turns on localStorage - so the server's links point at flow a's and are
@@ -396,7 +399,7 @@ export function OtpForm() {
             busy ? "shimmer" : "disabled:opacity-40"
           }`}
         >
-          {busy ? "Verifying…" : "Get my score"}
+          {busy ? "Verifying…" : flowB ? "See my full report" : "Get my score"}
         </button>
       </div>
     </div>

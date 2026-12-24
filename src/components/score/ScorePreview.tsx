@@ -17,7 +17,10 @@ import {
 import { bandLabel, riskLevelOf, type RiskLevel, type Score } from "@/lib/score";
 import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
+import { handoffFor } from "@/lib/handoff";
+import { DownloadPrompt } from "./DownloadPrompt";
 import { ScoreGauge } from "./ScoreGauge";
+import { WARM_CARD } from "./ScoreResult";
 import { ScoreScale } from "./ScoreScale";
 import { FlowBOnly } from "@/components/funnel/FlowBOnly";
 
@@ -27,6 +30,13 @@ const RISK_WORD: Record<RiskLevel, string> = {
   low: "text-risk-low",
 };
 
+/** What the code opens, said under the phone step's reason for asking. */
+export const UNLOCKS = [
+  "The risk factors that shaped your score",
+  "Recommendations to keep your likeness safe",
+  "Your score, ready in the ImageShield app",
+] as const;
+
 type State =
   | { kind: "loading" }
   | { kind: "failed" }
@@ -35,7 +45,9 @@ type State =
 
 /**
  * Flow b's score, before sign-up: the number and its band, and under it the shape of
- * the report the phone number unlocks.
+ * the report the phone number unlocks - with why the number is asked for (it carries
+ * the score to the app, which signs in with it) and what it opens - and, under that,
+ * the app itself, as on the full report.
  *
  * What sits under the score is placeholder shapes, not the real words under a blur.
  * The words are in the response (anyone with developer tools can read them, which is
@@ -197,9 +209,12 @@ function ScorePreviewScreen() {
           className="relative mt-10 overflow-hidden rounded-3xl lg:mt-[62px]"
         >
           {/* Behind the card, filling whatever height the card takes: on a phone the
-              form runs longer than two cards of rows would. */}
-          <div aria-hidden className="absolute inset-0 flex flex-col gap-6 blur-[2px] select-none">
-            {[0, 1, 2].map((card) => (
+              form runs longer than two cards of rows would, and with the reason and
+              the list above the form, a desktop's card now outruns three. The stack
+              fades out at the bottom, so wherever the section ends, no sliver of a
+              card is left showing at its edge. */}
+          <div aria-hidden className="absolute inset-0 flex flex-col gap-6 blur-[2px] select-none [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
+            {[0, 1, 2, 3].map((card) => (
               <div key={card} className="shrink-0 rounded-3xl bg-surface px-5 py-6 sm:px-8 sm:py-8">
                 <span className="block h-6 w-[60%] rounded-md bg-line-soft" />
                 {[0, 1, 2].map((row) => (
@@ -216,17 +231,58 @@ function ScorePreviewScreen() {
             ))}
           </div>
 
-          <div className="relative mx-auto my-8 w-[calc(100%-24px)] max-w-[560px] rounded-3xl bg-canvas px-5 py-7 shadow-[0_12px_48px_rgba(56,14,153,0.16)] sm:my-12 sm:px-8">
+          {/* 64px under the card, not 48: its shadow reaches 60px down, and the
+              section clips it - short of that it stopped in a hard line. */}
+          <div className="relative mx-auto mt-8 mb-16 w-[calc(100%-24px)] max-w-[560px] rounded-3xl bg-canvas px-5 py-7 shadow-[0_12px_48px_rgba(56,14,153,0.16)] sm:mt-12 sm:px-8">
             <h2 id="unlock-heading" className="text-[22px] leading-8 font-bold text-ink">
-              See what&apos;s behind your score
+              Enter your mobile number
             </h2>
             <p className="mt-2 text-[14px] leading-[21px] text-black/55">
-              Enter your mobile number to see the risk factors that shaped your score and
-              what you can do about them. We&apos;ll text you a code to confirm it&apos;s
-              you.
+              To transfer your score and personalized recommendations from this website to
+              the ImageShield app, we need your mobile number. We&apos;ll use it to sign
+              you in to the app.
             </p>
+            <p id="unlock-list-heading" className="mt-5 text-[14px] leading-[21px] font-semibold text-ink">
+              After you confirm your number with the code we text you:
+            </p>
+            <ul aria-labelledby="unlock-list-heading" className="mt-3 flex flex-col gap-2">
+              {UNLOCKS.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-[14px] leading-[21px] text-ink">
+                  <span
+                    aria-hidden
+                    className="mt-[2px] flex size-[17px] shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"
+                  >
+                    <svg viewBox="0 0 12 12" className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M2.5 6.5 5 9l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
             <PhoneStepForm />
           </div>
+        </section>
+
+        {/* The other way on: the app, drawn as the full report draws it. The answers
+            reach an account only through the code above, so the copy says to enter the
+            number first - an app opened without it starts with no score (D-17). */}
+        <section aria-labelledby="app-heading" className={`mt-8 lg:mt-10 ${WARM_CARD}`}>
+          <DownloadPrompt handoff={handoffFor()} className="sm:gap-10">
+            <div className="sm:max-w-[470px]">
+              <h2
+                id="app-heading"
+                className="text-[17px] leading-[22px] font-semibold text-ink-deep sm:text-2xl sm:leading-9 sm:tracking-[-0.04em]"
+              >
+                Get the ImageShield app
+              </h2>
+              <p className="mt-2 text-[14px] leading-[21px] text-ink-deep/80 sm:text-[15px]">
+                Sign in with your mobile number to see your score and{" "}
+                <em className="font-semibold">personalized</em> recommendations. Enter
+                your number above first, so your score is waiting for you in the app.
+              </p>
+            </div>
+          </DownloadPrompt>
         </section>
       </div>
     </main>

@@ -28,6 +28,7 @@ Findings IDs (F-nn) refer to the [QA report](FLOW_AB_QA_REPORT.md), section 8.
 | D-14 | Analytics for visitors who continue on a second device | Owner + analytics | Production | Open (from the compliance review) |
 | D-15 | Inbox button for addresses on custom domains | Owner + backend | — | Open |
 | D-16 | Browsers without localStorage are always flow A: exclude them from the analysis? | Owner + analytics | Production | Open |
+| D-17 | Should installing the app without entering the number on `/preview` carry the quiz over? | Owner + backend + app | Production | Open (messaging round) |
 
 ## D-1. SMS consent persistence (F-04, Medium)
 
@@ -97,7 +98,10 @@ The contract makes both names optional. Since `a66d022` neither is required; a b
 | Quiz, after flow B finds the saved answers gone | "Your saved answers are no longer available. Please take the quiz again." | `e28baea` (F-10) |
 | Quiz, after flow B finds the quiz changed | "The quiz has been updated. Please answer it again." (the existing retake text, now also shown on the quiz) | `e28baea` (F-10) |
 | `/calculating`, flow B, when the first-name write before the claim fails again | "We couldn't save your details. Please try again." | CR-4 fix |
-| `/check-email` (stakeholder round) | Subtitle "Verify your email address to see your Likeness Health Score. It only takes a moment."; steps "It's called 'Verify your email address for ImageShield'." and "Select 'Verify my email address' in the email."; "Can't find it? Check your spam or junk folder, or send it again below."; "We've stopped checking by ourselves. Opened the link? Let us know."; screen-reader note "Opens in a new tab" | UI iteration |
+| `/check-email` (stakeholder round) | Superseded: the merge `dd1b9a8` kept teammate commit `0b1a2e6`'s layout and copy ("Open the link from ImageShield to see your Likeness Health Score®.", "Waiting for verification", "Didn't get the email? Resend") | `0b1a2e6` |
+| `/preview`, phone step (messaging round) | Heading "Enter your mobile number"; "To transfer your score and personalized recommendations from this website to the ImageShield app, we need your mobile number. We'll use it to sign you in to the app." (stakeholder wording, with "In order to" shortened and "authenticate you within the app" made "sign you in to the app"); "After you confirm your number with the code we text you:" and the list "The risk factors that shaped your score", "Recommendations to keep your likeness safe", "Your score, ready in the ImageShield app" | messaging round (uncommitted) |
+| `/preview`, app card (messaging round) | "Get the ImageShield app"; "Sign in with your mobile number to see your score and personalized recommendations. Enter your number above first, so your score is waiting for you in the app." | messaging round (uncommitted) |
+| `/otp`, flow B only (messaging round) | Subtitle "We've texted you a 6-digit code. Enter it within the next 5 minutes to see your full report and move your score to the ImageShield app."; button "See my full report". Flow A keeps "We have text you a 6-digit code. …" and "Get my score". | messaging round (uncommitted) |
 | `/continue` | Heading "Welcome back", "Taking you back to your Likeness Health Score.", "Opening your score…", "Take the quiz to see your Likeness Health Score.", "We couldn't open your link just now. Check your connection and try again." ("This link has expired" and "Take the quiz" come from the contract) | `a66d022` |
 
 Every other flow B screen text was written with the feature in `c5d3e5c`, and should also get a product read before staging.
@@ -155,6 +159,12 @@ See [FLOW_B_UI_HUBSPOT_ITERATION.md](FLOW_B_UI_HUBSPOT_ITERATION.md) section 4.
 ## D-16. Browsers without localStorage are always flow A
 
 Flow B needs storage for its resume code (F-06), so `currentFlow()` returns A for a browser that refuses localStorage. Among eligible browsers the split is 50/50. Flow A's numbers also include these always-A browsers, and nothing marks them today. Decide whether the analysis excludes them.
+
+## D-17. Installing the app without entering the number
+
+The stakeholder journey offers "install the app **or** enter the mobile number". The saved answers reach an account only through the claim, which needs the code entered on this site. An app installed without that has no way to the answers: the resume code is in this browser's local storage and is never sent anywhere but our API. So the app would start with no score, and the person would take the quiz again there.
+
+`/preview` now offers the app, but its copy says to enter the number first, so nobody is promised a score they won't find. Making the app path stand alone needs a backend and app change (for example, the app claiming saved answers by the email it verifies). Decide whether that is wanted; until then the copy stays as it is.
 
 ## Not decisions: known technical items left open
 

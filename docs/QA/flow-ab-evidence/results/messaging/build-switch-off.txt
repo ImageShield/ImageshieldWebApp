@@ -1,0 +1,44 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'next' build
+▲ Next.js 16.3.0 (Turbopack)
+- Environments: .env.production
+✓ Running next.config.ts took 28ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.4s
+  Running TypeScript ...
+  Finished TypeScript in 4.2s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/21) ...
+  Generating static pages using 9 workers (5/21) 
+  Generating static pages using 9 workers (10/21) 
+  Generating static pages using 9 workers (15/21) 
+✓ Generating static pages using 9 workers (21/21) in 466ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /api/handoff/qr
+├ ƒ /api/share/score-card
+├ ƒ /api/share/score-token
+├ ○ /calculating
+├ ○ /check-email
+├ ○ /continue
+├ ○ /details
+├ ○ /email
+├ ƒ /get-app
+├ ○ /icon.svg
+├ ○ /not-eligible
+├ ○ /otp
+├ ○ /preview
+├ ○ /quiz
+├ ○ /quiz/questions
+├ ○ /robots.txt
+└ ○ /score
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

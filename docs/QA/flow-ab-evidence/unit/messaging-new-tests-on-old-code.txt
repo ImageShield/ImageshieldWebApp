@@ -1,0 +1,1294 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'vitest' run src/components/funnel/OtpCopy.test.tsx src/components/score/ScorePreview.test.tsx
+
+ RUN  v4.1.12 /private/tmp/claude-501/s/405867274944/scratchpad/before-wt
+
+ ❯ src/components/funnel/OtpCopy.test.tsx (3 tests | 1 failed) 203ms
+     × flow b: promises the full report and the app, not the score it has seen 12ms
+ ❯ src/components/score/ScorePreview.test.tsx (10 tests | 4 failed) 4555ms
+     × asks for the mobile number with the stakeholder's heading and says why 1039ms
+     × lists what confirming the number opens, beside the phone field and its button 1019ms
+     × offers the app, with both store links opening in a new tab, and says to enter the number first 1018ms
+     × keeps the report locked: shapes only, still none of the real words, with the new copy 1019ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/funnel/OtpCopy.test.tsx > /otp copy (stakeholder messaging round) > flow b: promises the full report and the app, not the score it has seen
+AssertionError: expected 'We have text you a 6-digit code.  Ent…' to contain 'see your full report'
+
+Expected: "see your full report"
+Received: "We have text you a 6-digit code.  Enter it within the next 5 minutes in order to receive your Likeness Health Score and our recommendations."
+
+ ❯ src/components/funnel/OtpCopy.test.tsx:56:22
+     54|     const { container } = render(<OtpPage />);
+     55|     const subtitle = container.querySelector("main p")?.textContent ??…
+     56|     expect(subtitle).toContain("see your full report");
+       |                      ^
+     57|     expect(subtitle).toContain("ImageShield app");
+     58|     expect(subtitle).not.toContain("receive your Likeness Health Score…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/components/score/ScorePreview.test.tsx > ScorePreview, the stakeholder messaging round > asks for the mobile number with the stakeholder's heading and says why
+TestingLibraryElementError: Unable to find role="heading" and name "Enter your mobile number"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/score/ScorePreview.test.tsx:82:34
+     80|     answer(200, ENVELOPE);
+     81|     render(<ScorePreview />);
+     82|     const heading = await screen.findByRole("heading", { name: "Enter …
+       |                                  ^
+     83|     const card = heading.parentElement!;
+     84|     expect(card.textContent).toContain(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/components/score/ScorePreview.test.tsx > ScorePreview, the stakeholder messaging round > lists what confirming the number opens, beside the phone field and its button
+TestingLibraryElementError: Unable to find role="list" and name `/After you confirm your number/`
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/score/ScorePreview.test.tsx:94:31
+     92|     answer(200, ENVELOPE);
+     93|     render(<ScorePreview />);
+     94|     const list = await screen.findByRole("list", { name: /After you co…
+       |                               ^
+     95|     expect([...list.querySelectorAll("li")].map((li) => li.textContent…
+     96|       "The risk factors that shaped your score",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/components/score/ScorePreview.test.tsx > ScorePreview, the stakeholder messaging round > offers the app, with both store links opening in a new tab, and says to enter the number first
+TestingLibraryElementError: Unable to find role="heading" and name "Get the ImageShield app"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/score/ScorePreview.test.tsx:107:34
+    105|     answer(200, ENVELOPE);
+    106|     render(<ScorePreview />);
+    107|     const heading = await screen.findByRole("heading", { name: "Get th…
+       |                                  ^
+    108|     const section = heading.closest("section")!;
+    109|     expect(section.textContent).toContain("Enter your number above fir…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/components/score/ScorePreview.test.tsx > ScorePreview, the stakeholder messaging round > keeps the report locked: shapes only, still none of the real words, with the new copy
+TestingLibraryElementError: Unable to find role="heading" and name "Enter your mobile number"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="relative min-h-[100dvh] bg-canvas font-sans"
+    >
+      <header
+        class="absolute inset-x-0 top-0 z-20"
+      >
+        <div
+          class="flex h-[65px] items-center justify-between bg-navbar px-6 shadow-[0_4px_6px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.1)] backdrop-blur-[2px] xl:pr-[clamp(1.5rem,3.34vw,64px)] xl:pl-[clamp(1.5rem,14.375vw,276px)]"
+        >
+          <a
+            aria-label="ImageShield home"
+            class="shrink-0"
+            href="https://imageshield.com/"
+          >
+            <img
+              alt="ImageShield"
+              class="h-8 w-auto xl:h-10"
+              data-nimg="1"
+              decoding="async"
+              fetchpriority="high"
+              height="56"
+              loading="eager"
+              src="/_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75"
+              srcset="/_next/image?url=%2Fmedia%2Flogo.png&w=256&q=75 1x, /_next/image?url=%2Fmedia%2Flogo.png&w=640&q=75 2x"
+              style="color: transparent;"
+              width="193"
+            />
+          </a>
+          <nav
+            aria-label="Main"
+            class="hidden xl:block"
+          >
+            <ul
+              class="flex items-center gap-8"
+            >
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-white/90"
+                  href="https://imageshield.com/#download"
+                >
+                  Download
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/faq"
+                >
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#how-it-works"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/pricing"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/#privacy"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  class="text-base font-bold transition-opacity hover:opacity-70 text-ink-onnav"
+                  href="https://imageshield.com/patent-notice"
+                >
+                  Patents
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <button
+            aria-controls="mobile-nav"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="-mr-2 flex size-tap items-center justify-center text-ink-onnight xl:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div
+        class="mx-auto w-full max-w-[958px] px-5 pt-[65px] pb-24 sm:px-6"
+      >
+        <p
+          class="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]"
+        >
+          Your Likeness Health Score
+          <sup
+            class="align-[4px] text-[0.42em] lg:align-[6px]"
+          >
+            ®
+          </sup>
+        </p>
+        <section
+          class="mt-[15px] flex flex-col sm:mt-10 lg:mt-[37px] lg:grid lg:grid-cols-[1fr_333px] lg:items-start lg:gap-x-10"
+        >
+          <h1
+            class="order-1 text-center text-[28px] leading-[1.2] font-bold tracking-[-0.5px] text-ink-report sm:text-left sm:text-[32px] sm:leading-[1.5] lg:col-start-1 lg:row-start-1 lg:max-w-[440px] lg:pt-2 lg:text-[40px] lg:leading-[60px]"
+          >
+            Sam
+            , your risk of likeness abuse is
+             
+            <span
+              class="font-extrabold text-risk-moderate"
+            >
+              Moderate
+              .
+            </span>
+          </h1>
+          <div
+            class="order-2 mx-auto mt-9 w-full max-w-[333px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <div
+              class="relative mx-auto w-[191px]"
+            >
+              <svg
+           ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/score/ScorePreview.test.tsx:120:18
+    118|     answer(200, ENVELOPE);
+    119|     const { container } = render(<ScorePreview />);
+    120|     await screen.findByRole("heading", { name: "Enter your mobile numb…
+       |                  ^
+    121|     expect(container.textContent).not.toContain("SECRET FACTOR LINE");
+    122|     expect(container.textContent).not.toContain("SECRET RECOMMENDATION…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 8 passed (13)
+   Start at  18:12:17
+   Duration  5.77s (transform 425ms, setup 0ms, import 759ms, tests 4.76s, environment 1.28s)
+

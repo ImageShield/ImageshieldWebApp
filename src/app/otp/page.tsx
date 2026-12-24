@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FunnelShell } from "@/components/funnel/FunnelShell";
 import { OtpForm } from "@/components/funnel/OtpForm";
+import { OtpSubtitle } from "@/components/funnel/OtpSubtitle";
 
 export const metadata: Metadata = {
   title: "ImageShield - Enter your verification code",
@@ -24,12 +25,16 @@ export const metadata: Metadata = {
  * to the details form, and that form is what checks the quiz - so nobody reaches this
  * screen without both. Nothing this page could add on the server would help anyway,
  * since the answers live in the tab and have never been sent.
+ *
+ * Shared by both flows. The subtitle and the button say something else in flow b, which
+ * has already seen its score (`OtpSubtitle`, `useFlowBClaim`); flow a's words are
+ * unchanged.
  */
 export default function OtpPage() {
   return (
     <FunnelShell
       title="Enter your verification code"
-      subtitle="We have text you a 6-digit code.  Enter it within the next 5 minutes in order to receive your Likeness Health Score and our recommendations."
+      subtitle={<OtpSubtitle />}
     >
       <OtpForm />
     </FunnelShell>
