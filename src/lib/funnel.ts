@@ -61,6 +61,8 @@ export const FLOW_B_PATHS = {
   email: "/email",
   checkEmail: "/check-email",
   preview: "/preview",
+  /** Marketing's "come back and finish" link (contract §7): `/continue?t=<token>`. */
+  continue: "/continue",
 } as const;
 
 /**

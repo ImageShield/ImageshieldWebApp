@@ -55,11 +55,10 @@ export type FunnelState = {
     email?: string;
     ageConfirmed: boolean;
   };
-  /** Flow b: the last name and marketing-email choice typed on the email screen, kept
-   *  for "Change email", which saves the answers again with the same details. */
+  /** Flow b: the last name typed on the email screen, kept for "Change email", which
+   *  saves the answers again with the same details. */
   savedDetails?: {
     lastName: string;
-    marketingEmailOptIn: boolean;
   };
   lastStep?: FunnelStep;
   /** The answers the account now has on record - posted, claimed, or set aside with

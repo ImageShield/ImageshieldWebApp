@@ -112,9 +112,10 @@ export function validateContact(
   };
 }
 
-/** What flow b's email screen sends: no phone yet, and no 18+ box (that is asked with
- *  the phone). At most 100 characters a name on the API; this keeps to the same 80 as
- *  flow a so one person gets one length whichever flow they were in. */
+/** What flow b's email screen sends: no phone yet. The 18+ box is asked here, not with
+ *  the phone (contract §1), but is not sent. At most 100 characters a name on the API;
+ *  this keeps to the same 80 as flow a so one person gets one length whichever flow
+ *  they were in. */
 export type EmailDetails = {
   firstName: string;
   lastName: string;
@@ -122,9 +123,10 @@ export type EmailDetails = {
 };
 
 /**
- * Flow b's name and email. The API takes the names as optional; this form asks for the
- * first name all the same, because the score is addressed to it and it is what is
- * written to the profile after the code.
+ * Flow b's name and email, and the 18+ box. Both names are optional, as the contract
+ * makes them (§1): a blank first name is simply not sent, the preview greets "There",
+ * and nothing is written to the profile after the code. The email and the 18+ box are
+ * required.
  */
 export function validateEmailDetails(
   raw: unknown,
@@ -132,8 +134,8 @@ export function validateEmailDetails(
   if (!raw || typeof raw !== "object") {
     return { ok: false, error: "missing body" };
   }
-  const { firstName, lastName, email } = raw as Record<string, unknown>;
-  if (typeof firstName !== "string" || firstName.trim() === "") {
+  const { firstName, lastName, email, ageConfirmed } = raw as Record<string, unknown>;
+  if (typeof firstName !== "string") {
     return { ok: false, error: "Enter your first name" };
   }
   if (typeof lastName !== "string") {
@@ -141,6 +143,9 @@ export function validateEmailDetails(
   }
   if (typeof email !== "string" || !EMAIL.test(email.trim())) {
     return { ok: false, error: "Enter a valid email address" };
+  }
+  if (ageConfirmed !== true) {
+    return { ok: false, error: "Confirm that you are 18 or older to continue" };
   }
   return {
     ok: true,
@@ -152,9 +157,10 @@ export function validateEmailDetails(
   };
 }
 
-/** Flow b's phone step: the number with its country code, and the 18+ box. */
+/** Flow b's phone step: the number with its country code. The 18+ box was ticked on the
+ *  email screen before the answers could be saved, and is not asked again (contract §1). */
 export function validatePhoneStep(
-  raw: { phone: unknown; ageConfirmed: unknown },
+  raw: { phone: unknown },
 ): { ok: true; phone: string } | { ok: false; error: string } {
   if (typeof raw.phone !== "string") {
     return { ok: false, error: "Enter your phone number" };
@@ -162,9 +168,6 @@ export function validatePhoneStep(
   const normalized = normalizePhone(raw.phone);
   if (!E164.test(normalized)) {
     return { ok: false, error: "Enter your number with its country code" };
-  }
-  if (raw.ageConfirmed !== true) {
-    return { ok: false, error: "Confirm that you are 18 or older to continue" };
   }
   return { ok: true, phone: normalized };
 }

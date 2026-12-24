@@ -4,6 +4,7 @@ import {
   checkSaved,
   claimSaved,
   consumeEmailNotice,
+  continueSaved,
   fetchPreview,
   mailProviderFor,
   rateLimitMessage,
@@ -79,10 +80,10 @@ describe("saveAnswers", () => {
     email: "sam@example.com",
     firstName: "Sam",
     lastName: "",
-    marketingEmailOptIn: false,
   };
 
-  it("posts the answers, the email, the names given and the box, with no Authorization", async () => {
+  /* Contract §1: these fields and nothing else - the API refuses an unknown one. */
+  it("posts the answers, the email and the names given - nothing else - with no Authorization", async () => {
     adoptTokens({ access_token: "at", refresh_token: "rt", expires_in: 900 });
     replyWith({
       "POST /v1/quiz/saved-answers": {
@@ -101,7 +102,6 @@ describe("saveAnswers", () => {
       answers: { age: "25-34", platforms: ["Instagram"] },
       email: "sam@example.com",
       first_name: "Sam",
-      marketing_email_opt_in: false,
     });
     expect(init.headers.Authorization).toBeUndefined();
   });
@@ -109,6 +109,9 @@ describe("saveAnswers", () => {
   it.each([
     [{ error: "QUIZ_VERSION_INACTIVE", message: "x" }, 400, "retake", "The quiz has been updated. Please answer it again."],
     [{ error: "VALIDATION_FAILED", message: "email: Invalid email" }, 400, "email", "Enter a valid email address"],
+    /* Seen on dev: an unknown field is not the visitor's address being wrong. */
+    [{ error: "VALIDATION_FAILED", message: "body: Unrecognized key(s) in object: 'marketing_email_opt_in'" }, 400, "failed", "We couldn't save your answers. Please try again."],
+    [{ error: "UNRECOGNISED_ANSWER", message: "platforms: x" }, 400, "failed", "We couldn't save your answers. Please try again."],
     [{ error: "EMAIL_DELIVERY_FAILED", message: "x" }, 502, "email", "We couldn't send an email to this address. Check it and try again."],
     [{ error: "RATE_LIMITED", message: "x", retry_after: 600 }, 429, "failed", "Too many attempts. Try again in 10 minutes."],
     [{ error: "INTERNAL", message: "x" }, 500, "failed", "We couldn't save your answers. Please try again."],
@@ -170,6 +173,36 @@ describe("fetchPreview", () => {
   ])("maps %i %s to %s", async (status, error, reason) => {
     replyWith({ "POST /v1/quiz/saved-answers/score": { status, body: { error, message: "x" } } });
     expect(await fetchPreview("rc")).toStrictEqual({ ok: false, reason });
+  });
+});
+
+describe("continueSaved (contract §7)", () => {
+  it("trades the token, in the body and with no Authorization, for a resume code", async () => {
+    adoptTokens({ access_token: "at", refresh_token: "rt", expires_in: 900 });
+    replyWith({
+      "POST /v1/quiz/saved-answers/continue": {
+        status: 200,
+        body: { resume_code: "rc-2", expires_at: "2027-01-06T10:15:00.000Z" },
+      },
+    });
+    expect(await continueSaved("tok")).toStrictEqual({
+      ok: true,
+      code: "rc-2",
+      expiresAt: "2027-01-06T10:15:00.000Z",
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).not.toContain("tok");
+    expect(JSON.parse(init.body)).toStrictEqual({ continue_token: "tok" });
+    expect(init.headers.Authorization).toBeUndefined();
+  });
+
+  it.each([
+    [404, "SAVED_ANSWERS_NOT_FOUND", "expired"],
+    [400, "VALIDATION_FAILED", "expired"],
+    [500, "INTERNAL", "failed"],
+  ])("maps %i %s to %s", async (status, error, reason) => {
+    replyWith({ "POST /v1/quiz/saved-answers/continue": { status, body: { error, message: "x" } } });
+    expect(await continueSaved("tok")).toStrictEqual({ ok: false, reason });
   });
 });
 

@@ -102,6 +102,7 @@ describe("flow b sends the visitor back to the quiz with a reason (QA F-10)", ()
     render(<EmailForm />);
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Sam" } });
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "sam@example.com" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /18 years old/ }));
     fireEvent.click(screen.getByRole("button", { name: "See my score" }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/quiz/questions"));
     landOnQuiz();

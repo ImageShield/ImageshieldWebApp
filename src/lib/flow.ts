@@ -90,3 +90,15 @@ export function currentFlow(
   const picked: Flow = random() < 0.5 ? "a" : "b";
   return store(picked) ? picked : "a";
 }
+
+/**
+ * Puts this browser in flow b for marketing's continue link (contract §7), which must
+ * work on any browser or device - including one that was given flow a, or never saw
+ * the quiz. False with the split off (the kill switch holds: flow b's screens hand
+ * over to flow a) or when the choice can't be stored.
+ */
+export function joinFlowB(): boolean {
+  if (typeof window === "undefined" || !splitRunning()) return false;
+  if (readStored() === "unavailable") return false;
+  return store("b");
+}

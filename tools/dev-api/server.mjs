@@ -88,6 +88,8 @@ let quizWriteFailed = false;
 const drafts = new Map();
 /** verification token → resume code */
 const draftTokens = new Map();
+/** marketing's continue token (contract §7) → resume code. One use each. */
+const continueTokens = new Map();
 const DRAFT_TTL_MS = 30 * 24 * 60 * 60_000;
 
 const draftStatus = (draft) => {
@@ -103,6 +105,16 @@ const printVerifyLink = (code) => {
     `      ↳ verify ${drafts.get(code).email}: http://localhost:${String(config.port)}/v1/quiz/saved-answers/verify?token=${token}`,
   );
 };
+
+/* Stands in for the token HubSpot puts in marketing's "come back and finish" email. */
+const printContinueToken = (code) => {
+  const token = randomBytes(16).toString("hex");
+  continueTokens.set(token, code);
+  console.log(`      ↳ continue ${drafts.get(code).email}: ${token}`);
+};
+
+/* The save takes these and nothing else: an unknown field is a 400 (contract §1). */
+const SAVE_FIELDS = new Set(["quiz_version", "answers", "email", "first_name", "last_name"]);
 
 /** The `quiz_version` and `answers` checks `POST /v1/quiz/responses` makes. Null when fine. */
 const answersProblem = (body) => {
@@ -436,6 +448,15 @@ const ROUTES = {
   /* ── flow b ─────────────────────────────────────────────────────────────── */
 
   "POST /v1/quiz/saved-answers": (req, res, body) => {
+    const unknown = Object.keys(body ?? {}).filter((key) => !SAVE_FIELDS.has(key));
+    if (unknown.length > 0) {
+      return fail(
+        res,
+        400,
+        "VALIDATION_FAILED",
+        `body: Unrecognized key(s) in object: ${unknown.map((k) => `'${k}'`).join(", ")}`,
+      );
+    }
     const problem = answersProblem(body);
     if (problem !== null) return fail(res, 400, problem[0], problem[1]);
     if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) {
@@ -448,12 +469,32 @@ const ROUTES = {
       answers: body.answers,
       email: body.email.trim().toLowerCase(),
       first_name: body.first_name ?? null,
+      last_name: body.last_name ?? null,
       verified: false,
       claimed: false,
       expiresAt,
     });
     printVerifyLink(code);
+    printContinueToken(code);
     return send(res, 201, { resume_code: code, expires_at: new Date(expiresAt).toISOString() });
+  },
+
+  /* Marketing's continue link (contract §7): a one-time token for a fresh resume code
+     on the same saved answers. The original code keeps working. */
+  "POST /v1/quiz/saved-answers/continue": (req, res, body) => {
+    const token = body?.continue_token;
+    if (typeof token !== "string" || !/^[0-9a-f]{32}$/.test(token)) {
+      return fail(res, 400, "VALIDATION_FAILED", "continue_token: continue_token is malformed");
+    }
+    const code = continueTokens.get(token);
+    continueTokens.delete(token);
+    const draft = drafts.get(code);
+    if (draft === undefined || draftStatus(draft) === "gone") {
+      return fail(res, 404, "SAVED_ANSWERS_NOT_FOUND", "no saved answers for this token");
+    }
+    const fresh = randomBytes(32).toString("base64url");
+    drafts.set(fresh, draft);
+    return send(res, 200, { resume_code: fresh, expires_at: new Date(draft.expiresAt).toISOString() });
   },
 
   /* The page the email's button opens. On the API, not the quiz site, and with no
@@ -563,6 +604,7 @@ const ANONYMOUS = new Set([
   "POST /v1/quiz/saved-answers/resend",
   "POST /v1/quiz/saved-answers/check",
   "POST /v1/quiz/saved-answers/score",
+  "POST /v1/quiz/saved-answers/continue",
 ]);
 
 createServer((req, res) => {

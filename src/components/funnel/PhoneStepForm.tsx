@@ -10,12 +10,13 @@ import { readFunnel, writeFunnel } from "@/lib/funnel-state";
 import { leaveForNotEligible } from "@/lib/not-eligible";
 import { declaresMinor } from "@/lib/quiz";
 import { readSaved } from "@/lib/saved-answers";
-import { AdultConfirm, callingCodeOf, PhoneField, SmsConsent } from "./fields";
+import { callingCodeOf, PhoneField, SmsConsent } from "./fields";
 
 /**
- * Flow b's phone step, under the score: the number, the two SMS opt-ins and the 18+
- * box - the same controls flow a asks beside the name and email. Submitting sends the
- * code, and `/otp` takes it from there.
+ * Flow b's phone step, under the score: the number and the two SMS opt-ins - the
+ * required codes consent and the optional promotional one. The 18+ box is not asked
+ * again: it was ticked on the email screen before the answers could be saved (contract
+ * §1). Submitting sends the code, and `/otp` takes it from there.
  *
  * Excluded from HubSpot's collected-forms capture, and without flow a's off-screen
  * phone field: in flow b HubSpot links the contact by its verified email, so the phone
@@ -29,7 +30,6 @@ export function PhoneStepForm() {
   const router = useRouter();
   const ids = useId();
 
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [smsConsent, setSmsConsent] = useState(false);
   const [smsMarketing, setSmsMarketing] = useState(false);
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
@@ -38,9 +38,8 @@ export function PhoneStepForm() {
   const [sending, setSending] = useState(false);
 
   const { callingCode } = callingCodeOf(country);
-  /* The same rule as flow a's form: the codes consent and the 18+ box are required,
-     the promotional opt-in is not. */
-  const ready = ageConfirmed && smsConsent;
+  /* The codes consent is required, the promotional opt-in is not - as in flow a. */
+  const ready = smsConsent;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -52,7 +51,7 @@ export function PhoneStepForm() {
       return;
     }
 
-    const parsed = validatePhoneStep({ phone: composePhone(callingCode, phone), ageConfirmed });
+    const parsed = validatePhoneStep({ phone: composePhone(callingCode, phone) });
     if (!parsed.ok) {
       setError(parsed.error);
       return;
@@ -99,7 +98,6 @@ export function PhoneStepForm() {
           smsMarketing={smsMarketing}
           onSmsMarketing={setSmsMarketing}
         />
-        <AdultConfirm ids={ids} checked={ageConfirmed} onChange={setAgeConfirmed} />
       </div>
 
       {error ? (

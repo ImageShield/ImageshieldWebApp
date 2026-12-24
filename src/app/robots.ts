@@ -29,6 +29,7 @@ export default function robots(): MetadataRoute.Robots {
         FLOW_B_PATHS.email,
         FLOW_B_PATHS.checkEmail,
         FLOW_B_PATHS.preview,
+        FLOW_B_PATHS.continue,
         NOT_ELIGIBLE_PATH,
         "/api/",
       ],

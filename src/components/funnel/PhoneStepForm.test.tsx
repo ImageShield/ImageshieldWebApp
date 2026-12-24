@@ -30,28 +30,29 @@ afterEach(() => {
   cleanup();
 });
 
-/* The two required boxes. The promotional one is optional, as on flow a's form. */
+/* The one required box. The promotional one is optional, as on flow a's form; the 18+
+   box was ticked on the email screen and is not asked again (contract §1). */
 const tickAll = () => {
-  fireEvent.click(screen.getByRole("checkbox", { name: /18 years old or older/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: /verification codes and report alerts/ }));
 };
 const button = () => screen.getByRole("button", { name: "See my full report" }) as HTMLButtonElement;
 
 describe("PhoneStepForm (flow b)", () => {
-  it("asks the phone, the two SMS boxes and the 18+ box, all unticked", () => {
+  it("asks the phone and the two SMS boxes, unticked, and not the 18+ box again", () => {
     render(<PhoneStepForm />);
     expect(screen.getByLabelText("Phone number")).toBeTruthy();
-    for (const name of [/18 years old/, /verification codes/, /promotional offers/]) {
+    for (const name of [/verification codes/, /promotional offers/]) {
       expect((screen.getByRole("checkbox", { name }) as HTMLInputElement).checked).toBe(false);
     }
+    expect(screen.queryByRole("checkbox", { name: /18 years old/ })).toBeNull();
     expect(button().disabled).toBe(true);
   });
 
-  it("needs the codes consent and the 18+ box, but not the promotional opt-in", () => {
+  it("needs the codes consent, but not the promotional opt-in", () => {
     render(<PhoneStepForm />);
     const promo = screen.getByRole("checkbox", { name: /promotional offers/ });
     expect(promo.closest("label")?.textContent).toMatch(/opt out\. \(optional\)$/i);
-    fireEvent.click(screen.getByRole("checkbox", { name: /18 years old or older/ }));
+    fireEvent.click(promo);
     expect(button().disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /verification codes and report alerts/ }));
     expect(button().disabled).toBe(false);

@@ -168,7 +168,9 @@ export function noteEmailVerified(saved: SavedAnswers): void {
   if (!alreadyCounted(code, "verifiedCounted") && trackStep("email_verified")) {
     markOnCode(code, { verifiedCounted: true });
   }
-  if (saved.hubspotSent || hubspotInFlight !== null) return;
+  /* A code from marketing's continue link (contract §7) comes without the name and
+     email: HubSpot already has this contact, and there is nothing to send it. */
+  if (saved.hubspotSent || hubspotInFlight !== null || saved.email === "") return;
   hubspotInFlight = submitEmailForm({ firstName: saved.firstName, email: saved.email })
     .then((sent) => {
       if (sent) markOnCode(code, { hubspotSent: true });
@@ -204,7 +206,6 @@ export type SaveInput = {
   email: string;
   firstName: string;
   lastName: string;
-  marketingEmailOptIn: boolean;
 };
 
 export type SaveResult =
@@ -226,10 +227,10 @@ export async function saveAnswers(input: SaveInput): Promise<SaveResult> {
         quiz_version: input.quizVersion,
         answers: input.answers,
         email: input.email,
-        /* Blank counts as none on the API, so they go only when typed. */
+        /* Blank counts as none on the API, so they go only when typed. Nothing else
+           goes: the API refuses an unknown field with a 400 (contract §1). */
         ...(input.firstName ? { first_name: input.firstName } : {}),
         ...(input.lastName ? { last_name: input.lastName } : {}),
-        marketing_email_opt_in: input.marketingEmailOptIn,
       },
     });
   } catch (error) {
@@ -241,7 +242,10 @@ export async function saveAnswers(input: SaveInput): Promise<SaveResult> {
           error: "The quiz has been updated. Please answer it again.",
         };
       }
-      if (error.code === "VALIDATION_FAILED" && /email/i.test(error.message)) {
+      /* The message starts with the field it names ("email: …"). Matched on that, not
+         on the word anywhere: "Unrecognized key 'marketing_email_opt_in'" is not the
+         visitor's address being wrong. */
+      if (error.code === "VALIDATION_FAILED" && /^\s*email\b/i.test(error.message)) {
         return { ok: false, reason: "email", error: "Enter a valid email address" };
       }
       if (error.status === 429) {
@@ -350,6 +354,41 @@ export async function fetchPreview(code: string): Promise<PreviewResult> {
       if (error.code === "SAVED_ANSWERS_NOT_FOUND" || error.status === 400) {
         return { ok: false, reason: "gone" };
       }
+    }
+    return { ok: false, reason: "failed" };
+  }
+}
+
+/* ── Continue from marketing's email (contract §7) ──────────────────────── */
+
+export type ContinueResult =
+  | { ok: true; code: string; expiresAt: string }
+  /** expired: used, from an older email, claimed, or past 30 days - or a mangled token. */
+  | { ok: false; reason: "expired" | "failed" };
+
+/**
+ * Trades the one-time token in marketing's `/continue?t=` link for a resume code. The
+ * token goes to this route and nowhere else, in the body. A 400 (no or a mangled token)
+ * is treated as the 404, as the contract asks.
+ */
+export async function continueSaved(token: string): Promise<ContinueResult> {
+  try {
+    const response = await call<{ resume_code?: unknown; expires_at?: unknown }>(
+      "POST",
+      "/v1/quiz/saved-answers/continue",
+      { body: { continue_token: token } },
+    );
+    if (typeof response?.resume_code !== "string" || response.resume_code === "") {
+      return { ok: false, reason: "failed" };
+    }
+    return {
+      ok: true,
+      code: response.resume_code,
+      expiresAt: typeof response.expires_at === "string" ? response.expires_at : "",
+    };
+  } catch (error) {
+    if (error instanceof ApiFailure && (error.status === 404 || error.status === 400)) {
+      return { ok: false, reason: "expired" };
     }
     return { ok: false, reason: "failed" };
   }

@@ -52,10 +52,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fill(email = "sam@example.com") {
-  fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Sam" } });
+const adultBox = () => screen.getByRole("checkbox", { name: /18 years old/ }) as HTMLInputElement;
+
+function fill(email = "sam@example.com", { first = "Sam", adult = true } = {}) {
+  fireEvent.change(screen.getByLabelText("First name"), { target: { value: first } });
   fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Rivera" } });
   fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  if (adult && !adultBox().checked) fireEvent.click(adultBox());
 }
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "See my score" }));
 
@@ -81,11 +84,26 @@ describe("EmailForm when this device can't keep the saved answers", () => {
 });
 
 describe("EmailForm (flow b)", () => {
-  it("asks for no phone and has no 18+ or SMS boxes", () => {
+  /* Contract §1: first name, last name, email and the required 18+ box - nothing else.
+     The SMS boxes stay with the phone, after the score. */
+  it("asks for the names, the email and the 18+ box, and no phone or SMS boxes", () => {
     render(<EmailForm />);
+    expect(screen.getByLabelText("First name")).toBeTruthy();
+    expect(screen.getByLabelText("Last name")).toBeTruthy();
+    expect(screen.getByLabelText("Email address")).toBeTruthy();
+    expect(adultBox().checked).toBe(false);
     expect(screen.queryByLabelText("Phone number")).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: /18 years old/ })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: /verification codes/ })).toBeNull();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  it("keeps See my score disabled until the 18+ box is ticked", () => {
+    render(<EmailForm />);
+    fill("sam@example.com", { adult: false });
+    const button = screen.getByRole("button", { name: "See my score" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(adultBox());
+    expect(button.disabled).toBe(false);
   });
 
   it("is kept out of HubSpot's collected-forms capture", () => {
@@ -93,16 +111,10 @@ describe("EmailForm (flow b)", () => {
     expect(container.querySelector("form")?.getAttribute("data-hs-do-not-collect")).toBe("true");
   });
 
-  it("starts the email box unticked", () => {
-    render(<EmailForm />);
-    expect((screen.getByRole("checkbox", { name: /Email me/ }) as HTMLInputElement).checked).toBe(false);
-  });
-
   it("saves the answers, keeps the code with the name and email, and goes to Check your email", async () => {
     replyOnce(201, { resume_code: "rc-1", expires_at: "2099-01-01T00:00:00.000Z" });
     render(<EmailForm />);
     fill("Sam@Example.com ");
-    fireEvent.click(screen.getByRole("checkbox", { name: /Email me/ }));
     submit();
 
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/check-email"));
@@ -114,7 +126,6 @@ describe("EmailForm (flow b)", () => {
       email: "sam@example.com",
       first_name: "Sam",
       last_name: "Rivera",
-      marketing_email_opt_in: true,
     });
     expect(readSaved()).toStrictEqual({
       code: "rc-1",
@@ -124,6 +135,18 @@ describe("EmailForm (flow b)", () => {
     });
     /* The answers stay in this tab for "Change email". */
     expect(readFunnel().answers).toStrictEqual({ age: "18-24", gender: "Female" });
+  });
+
+  /* Contract §1: both names are optional; a blank one is not sent. */
+  it("saves with no first name, leaving it out of the request", async () => {
+    replyOnce(201, { resume_code: "rc-1", expires_at: "2099-01-01T00:00:00.000Z" });
+    render(<EmailForm />);
+    fill("sam@example.com", { first: "  " });
+    submit();
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/check-email"));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(Object.keys(body).sort()).toStrictEqual(["answers", "email", "last_name", "quiz_version"]);
+    expect(readSaved()).toMatchObject({ firstName: "" });
   });
 
   it("checks the email before sending anything", () => {
@@ -156,7 +179,7 @@ describe("EmailForm (flow b)", () => {
 
   it("replaces the code on a Change email, filled with the names already given", async () => {
     writeSaved({ code: "old", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "old@example.com" });
-    writeFunnel({ savedDetails: { lastName: "Rivera", marketingEmailOptIn: false } });
+    writeFunnel({ savedDetails: { lastName: "Rivera" } });
     replyOnce(201, { resume_code: "new", expires_at: "2099-02-01T00:00:00.000Z" });
     render(<EmailForm />);
 
@@ -164,6 +187,8 @@ describe("EmailForm (flow b)", () => {
       expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Sam"),
     );
     expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("Rivera");
+    /* The code they hold could only be saved with the box ticked. */
+    expect(adultBox().checked).toBe(true);
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "new@example.com" } });
     submit();
 

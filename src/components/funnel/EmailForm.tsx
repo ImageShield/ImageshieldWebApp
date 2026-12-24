@@ -17,16 +17,19 @@ import {
 } from "@/lib/saved-answers";
 import { noteRestart } from "@/lib/restart-notice";
 import { invalidateQuizDefinition, useQuizDefinition } from "@/lib/use-quiz-definition";
-import { ConsentCheckbox, Field, FIELD, FIELD_PL } from "./fields";
+import { AdultConfirm, Field, FIELD, FIELD_PL } from "./fields";
 import { ContactCard, Envelope } from "./icons";
 import { FlowBOnly } from "./FlowBOnly";
 
 /**
- * Flow b's first step after the quiz: first and last name, email, and an unticked
- * "email me" box. "See my score" saves the answers with the API, which emails the
- * address a link to verify it; the score comes once the link is opened.
+ * Flow b's first step after the quiz (contract §1): first and last name (both
+ * optional), email, and the required 18+ box. "See my score" stays disabled until the
+ * box is ticked, then saves the answers with the API, which emails the address a link
+ * to verify it; the score comes once the link is opened.
  *
- * No phone, 18+ or SMS boxes here - flow b asks those with the phone, after the score.
+ * The 18+ box is here rather than with the phone because flow b keeps the email and
+ * answers, shows the score and adds the person to HubSpot before the phone step. No
+ * box is sent to the API. The two SMS boxes stay with the phone, after the score.
  *
  * Excluded from HubSpot's collected-forms capture (`data-hs-do-not-collect`): HubSpot
  * hears about this contact only once the email is verified, from the Forms API send on
@@ -54,7 +57,7 @@ function EmailFormScreen() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [marketing, setMarketing] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -85,7 +88,8 @@ function EmailFormScreen() {
       setChanging(true);
       setFirstName((v) => v || saved.firstName);
       setLastName((v) => v || details?.lastName || "");
-      setMarketing((v) => v || details?.marketingEmailOptIn === true);
+      /* A "Change email": the code they hold could only be saved with the box ticked. */
+      setAgeConfirmed(true);
     });
     return () => {
       live = false;
@@ -94,14 +98,15 @@ function EmailFormScreen() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (sending) return;
+    /* The button is disabled without the 18+ tick; this covers anything else. */
+    if (sending || !ageConfirmed) return;
     const funnel = readFunnel();
     if (declaresMinor(funnel.answers)) {
       leaveForNotEligible("replace");
       return;
     }
 
-    const parsed = validateEmailDetails({ firstName, lastName, email });
+    const parsed = validateEmailDetails({ firstName, lastName, email, ageConfirmed });
     if (!parsed.ok) {
       setError(parsed.error);
       return;
@@ -135,7 +140,6 @@ function EmailFormScreen() {
         email: details.email,
         firstName: details.firstName,
         lastName: details.lastName,
-        marketingEmailOptIn: marketing,
       });
       if (!result.ok) {
         if (result.reason === "retake") {
@@ -163,7 +167,7 @@ function EmailFormScreen() {
         return;
       }
       writeFunnel({
-        savedDetails: { lastName: details.lastName, marketingEmailOptIn: marketing },
+        savedDetails: { lastName: details.lastName },
       });
       trackStep("details_submitted");
       router.push(FLOW_B_PATHS.checkEmail);
@@ -188,7 +192,6 @@ function EmailFormScreen() {
                 name="given-name"
                 type="text"
                 autoComplete="given-name"
-                required
                 placeholder="First Name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
@@ -232,16 +235,9 @@ function EmailFormScreen() {
           />
         </Field>
 
-        {/* The optional "email me" box. Unticked to start, and sent as `true` only
-            when ticked. Our backend passes it to HubSpot once the email is verified. */}
-        <ConsentCheckbox
-          id={`${ids}-marketing`}
-          name="marketing-email-consent"
-          checked={marketing}
-          onChange={setMarketing}
-        >
-          Email me tips and offers from ImageShield. You can unsubscribe at any time.
-        </ConsentCheckbox>
+        {/* Moved here from flow a's details step, unchanged: required, and "See my
+            score" stays disabled until it is ticked. Not sent to the API. */}
+        <AdultConfirm ids={ids} checked={ageConfirmed} onChange={setAgeConfirmed} />
       </div>
 
       {error ? (
@@ -262,7 +258,7 @@ function EmailFormScreen() {
         </button>
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || !ageConfirmed}
           aria-busy={sending}
           className={`flex h-14 items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
             sending ? "shimmer" : "disabled:opacity-40"
