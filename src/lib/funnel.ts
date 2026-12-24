@@ -41,6 +41,29 @@ export const STEP_PATHS: Record<FunnelStep, string> = {
 };
 
 /**
+ * Flow b's own screens (see `lib/flow.ts`). Kept out of FUNNEL_STEPS on purpose: that
+ * array is flow a's order, and the screens derive next/back from it. Flow b runs
+ *
+ *   quiz-questions → email → check-email → preview → otp → calculating → score
+ *
+ * and each of its screens names where it goes rather than deriving it.
+ *
+ *   email        first and last name, email and the "email me" box. Saves the answers
+ *                with the API and emails a link to verify the address.
+ *   check-email  waits for the link to be opened.
+ *   preview      the score, with what is under it hidden, and the phone number - the
+ *                18+ and SMS boxes are asked here, not with the email.
+ *
+ * `/otp` and `/calculating` are shared: the code is the same code, and `/calculating`
+ * claims the saved answers instead of posting them.
+ */
+export const FLOW_B_PATHS = {
+  email: "/email",
+  checkEmail: "/check-email",
+  preview: "/preview",
+} as const;
+
+/**
  * Where the details and OTP screens send someone who answered the quiz's age
  * question with the under-18 band. Not a step: nothing comes after it, so it sits
  * outside the array and next/prev never land on it.

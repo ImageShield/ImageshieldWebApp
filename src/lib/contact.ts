@@ -111,3 +111,60 @@ export function validateContact(
     },
   };
 }
+
+/** What flow b's email screen sends: no phone yet, and no 18+ box (that is asked with
+ *  the phone). At most 100 characters a name on the API; this keeps to the same 80 as
+ *  flow a so one person gets one length whichever flow they were in. */
+export type EmailDetails = {
+  firstName: string;
+  lastName: string;
+  email: string;
+};
+
+/**
+ * Flow b's name and email. The API takes the names as optional; this form asks for the
+ * first name all the same, because the score is addressed to it and it is what is
+ * written to the profile after the code.
+ */
+export function validateEmailDetails(
+  raw: unknown,
+): { ok: true; details: EmailDetails } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "missing body" };
+  }
+  const { firstName, lastName, email } = raw as Record<string, unknown>;
+  if (typeof firstName !== "string" || firstName.trim() === "") {
+    return { ok: false, error: "Enter your first name" };
+  }
+  if (typeof lastName !== "string") {
+    return { ok: false, error: "Enter your last name" };
+  }
+  if (typeof email !== "string" || !EMAIL.test(email.trim())) {
+    return { ok: false, error: "Enter a valid email address" };
+  }
+  return {
+    ok: true,
+    details: {
+      firstName: firstName.trim().slice(0, MAX_NAME_LENGTH),
+      lastName: lastName.trim().slice(0, MAX_NAME_LENGTH),
+      email: email.trim().toLowerCase().slice(0, 254),
+    },
+  };
+}
+
+/** Flow b's phone step: the number with its country code, and the 18+ box. */
+export function validatePhoneStep(
+  raw: { phone: unknown; ageConfirmed: unknown },
+): { ok: true; phone: string } | { ok: false; error: string } {
+  if (typeof raw.phone !== "string") {
+    return { ok: false, error: "Enter your phone number" };
+  }
+  const normalized = normalizePhone(raw.phone);
+  if (!E164.test(normalized)) {
+    return { ok: false, error: "Enter your number with its country code" };
+  }
+  if (raw.ageConfirmed !== true) {
+    return { ok: false, error: "Confirm that you are 18 or older to continue" };
+  }
+  return { ok: true, phone: normalized };
+}

@@ -1,10 +1,11 @@
 "use client";
 
-import { readFunnel } from "./funnel-state";
+import { readFunnel, writeFunnel } from "./funnel-state";
 import { callAsUser, ApiFailure } from "./api-client";
 import { hasSession } from "./browser-session";
 import { declaresMinor, validateAnswers } from "./quiz";
 import type { ScoreEnvelope } from "./score";
+import { claimSaved, dropSaved, readSaved, setEmailNotice } from "./saved-answers";
 
 /**
  * Posting the answers, shared by the two screens that do it.
@@ -118,4 +119,64 @@ export async function submitAnswers(): Promise<SubmitOutcome> {
   }
 
   return { ok: true };
+}
+
+/* ── Flow b: claiming the saved answers ──────────────────────────────────── */
+
+export type ClaimOutcome =
+  | { ok: true }
+  | {
+      ok: false;
+      /** already-taken: ask before replacing. unverified: back to "Check your email". */
+      reason: "already-taken" | "unverified" | "signed-out" | "retake" | "failed";
+      error: string;
+    };
+
+/**
+ * Flow b's stand-in for `submitAnswers`: after the code, the saved answers become this
+ * account's quiz. The profile's first name has already been written by `verifyOtp`,
+ * which is the order the contract asks for - the claim starts the HubSpot sync, and a
+ * missing first name would blank the one the form gave HubSpot.
+ *
+ * The code, first name and HubSpot mark are cleared once the claim has answered for
+ * good - a score, "already done", or "start again" - and kept while there is still
+ * something to do with them: a replace still to be asked, the email still unverified,
+ * the session to be renewed, or a failure to retry.
+ */
+export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> {
+  const saved = readSaved();
+  if (saved === null) {
+    return { ok: false, reason: "retake", error: "" };
+  }
+  if (!hasSession()) {
+    return { ok: false, reason: "signed-out", error: "Your session expired. Start again." };
+  }
+
+  const result = await claimSaved(saved.code, replace);
+  if (result.ok) {
+    cachedEnvelope = result.envelope;
+    setEmailNotice(result.emailResult);
+    finishSaved();
+    return { ok: true };
+  }
+  if (result.reason === "done") {
+    finishSaved();
+    return { ok: true };
+  }
+  if (result.reason === "retake") {
+    finishSaved();
+    writeFunnel({ answers: {} });
+    return { ok: false, reason: "retake", error: result.error };
+  }
+  return { ok: false, reason: result.reason, error: result.error };
+}
+
+/** Declines the replace: the account keeps the answers it had. */
+export function keepEarlierAnswers(): void {
+  finishSaved();
+}
+
+function finishSaved(): void {
+  dropSaved();
+  writeFunnel({ savedDetails: undefined });
 }

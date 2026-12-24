@@ -72,9 +72,13 @@ export const WARM_CARD =
 export function ScoreResult({
   record,
   handoff,
+  notice = null,
 }: {
   record: ScoreRecord;
   handoff: Handoff;
+  /** One sentence to put above the report - flow b's "this email is already on
+   *  another account". */
+  notice?: string | null;
 }) {
   const { score } = record;
   const level = riskLevelOf(score);
@@ -120,6 +124,14 @@ export function ScoreResult({
       <SiteHeader />
 
       <div className="mx-auto w-full max-w-[958px] px-5 pt-[65px] sm:px-6">
+        {notice ? (
+          <p
+            role="status"
+            className="mt-6 rounded-2xl bg-surface px-4 py-3 text-[14px] leading-[21px] text-ink-soft sm:mt-8"
+          >
+            {notice}
+          </p>
+        ) : null}
         <p className="mt-[29px] text-center text-[16px] leading-[40px] font-bold text-ink-report sm:mt-12 sm:text-left sm:text-2xl sm:tracking-[-1px] lg:mt-[79px]">
           Your Likeness Health Report
           <sup className="align-[4px] text-[0.42em] lg:align-[6px]">SM</sup>

@@ -66,6 +66,8 @@ vi.mock("@/lib/browser-session", () => ({
 const fetchMock = vi.fn();
 
 beforeEach(() => {
+  /* Flow a unless a test says otherwise - the flow is otherwise picked at random. */
+  window.localStorage.setItem("imageshield.flow.v1", "a");
   nav.push.mockReset();
   nav.search = "q=2";
   quiz.current = SINGLE_LAST;
@@ -151,6 +153,24 @@ describe("QuizFlow finishing the quiz", () => {
     it("keeps sending a signed-out visitor to /details", () => {
       finishWithAge("18-24", false);
       expect(destinations()).toStrictEqual(["/details"]);
+    });
+
+    it("sends a signed-out visitor in flow b to the email step", () => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      finishWithAge("18-24", false);
+      expect(destinations()).toStrictEqual(["/email"]);
+    });
+
+    it("keeps the signed-in shortcut in flow b: the number is already proved", () => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      finishWithAge("18-24", true);
+      expect(destinations()).toStrictEqual(["/calculating"]);
+    });
+
+    it("still turns away an under-18 answer in flow b", () => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      finishWithAge("Under 18", false);
+      expect(destinations()).toStrictEqual(["/not-eligible (full page, push)"]);
     });
   });
 });

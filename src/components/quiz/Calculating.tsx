@@ -2,14 +2,27 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ShieldMark } from "@/components/ShieldMark";
-import { nextPath, STEP_PATHS } from "@/lib/funnel";
+import { FLOW_B_PATHS, nextPath, STEP_PATHS } from "@/lib/funnel";
 import { leaveForNotEligible } from "@/lib/not-eligible";
 import { readFunnel } from "@/lib/funnel-state";
 import { quizIncomplete } from "@/lib/quiz";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
-import { submitAnswers, type SubmitOutcome } from "@/lib/quiz-submit";
+import {
+  claimSavedAnswers,
+  type ClaimOutcome,
+  keepEarlierAnswers,
+  submitAnswers,
+  type SubmitOutcome,
+} from "@/lib/quiz-submit";
+import { savedAnswersInPlay } from "@/lib/saved-answers";
+
+type Outcome = SubmitOutcome | ClaimOutcome;
+
+const subscribe = () => () => {};
+const claimingSnapshot = () => savedAnswersInPlay() !== null;
+const notClaimingOnServer = () => false;
 
 /**
  * Submits the answers, then hands over to the score screen.
@@ -20,6 +33,12 @@ import { submitAnswers, type SubmitOutcome } from "@/lib/quiz-submit";
  * one - but the floor below still earns its keep: the write usually answers in well
  * under a second, and a loader that appears and vanishes inside 200ms reads as a
  * glitch rather than as progress.
+ *
+ * In flow b there is nothing to submit: the answers were saved with the API before the
+ * email link, and this screen CLAIMS them instead - they become the account's quiz and
+ * the verified email becomes its email. An account that took the quiz before is asked
+ * whether to replace its answers. The claim doesn't need the quiz definition (the API
+ * holds the answers), so it starts without waiting for it.
  */
 const MIN_HOLD_MS = 1200;
 
@@ -33,6 +52,9 @@ const GAP = 2 * Math.PI * R - SWEEP;
 export function Calculating() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  /* Flow b, an account that took the quiz before: replace its answers, or keep them? */
+  const [askReplace, setAskReplace] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   /* Needed for two things here, neither of them rendering questions: judging whether
      the stored answers are complete, and naming the version they were given against
      in the POST. A failure to read it surfaces through the same error panel as a
@@ -42,18 +64,31 @@ export function Calculating() {
   const started = useRef(false);
   /* The in-flight write, held across those two passes. See the effect below - this
      ref is what stops the pair of guards from cancelling each other. */
-  const pending = useRef<Promise<SubmitOutcome> | null>(null);
+  const pending = useRef<Promise<Outcome> | null>(null);
+  /* Which write this screen is making, fixed when it starts: the retry repeats it. */
+  const mode = useRef<"submit" | "claim">("submit");
+  /* The same question for rendering: a definition that won't load stalls a submit but
+     not a claim, which never needed it. */
+  const claiming = useSyncExternalStore(subscribe, claimingSnapshot, notClaimingOnServer);
 
   /* Applies an outcome. A `useCallback` rather than inline so the effect below hands
      it to a promise instead of calling setState in its own body - a synchronous
      setState inside an effect is what triggers cascading renders. */
   const apply = useCallback(
-    (outcome: SubmitOutcome) => {
+    (outcome: Outcome) => {
       if (outcome.ok) {
         return router.push(nextPath("calculating") ?? STEP_PATHS.score);
       }
       if (outcome.reason === "signed-out") {
-        return router.replace(STEP_PATHS.details);
+        return router.replace(mode.current === "claim" ? FLOW_B_PATHS.preview : STEP_PATHS.details);
+      }
+      if (outcome.reason === "already-taken") {
+        return setAskReplace(true);
+      }
+      /* Can't happen after the email was seen verified, but if it does the only way on
+         is the link. */
+      if (outcome.reason === "unverified") {
+        return router.replace(FLOW_B_PATHS.checkEmail);
       }
       /* The quiz moved between the questions being read and the answers being sent.
          Back to the quiz - and not back to the details form, which is why `QuizFlow`
@@ -78,9 +113,9 @@ export function Calculating() {
      in well under a second, and a loader that appears and vanishes inside 200ms reads
      as a glitch rather than as progress. */
   const run = useCallback(
-    () =>
+    (replace = false): Promise<Outcome> =>
       Promise.all([
-        submitAnswers(),
+        mode.current === "claim" ? claimSavedAnswers(replace) : submitAnswers(),
         new Promise((done) => setTimeout(done, MIN_HOLD_MS)),
       ]).then(([outcome]) => outcome),
     [],
@@ -102,14 +137,21 @@ export function Calculating() {
    * navigation, in development and production alike.
    */
   useEffect(() => {
-    /* Nothing happens until the definition lands. It is what the guard below judges
-       completeness against and what names the version in the POST, and starting
-       without it would bounce a visitor who has answered everything. */
-    if (quiz === null) return;
-
     let live = true;
 
+    /* Flow b claims, and needs neither the definition nor the answers in this tab: a
+       visitor back on another day has neither, and the API has both. */
+    if (!started.current && savedAnswersInPlay() !== null) {
+      started.current = true;
+      mode.current = "claim";
+      pending.current = run();
+    }
+
+    /* Nothing else happens until the definition lands. It is what the guard below
+       judges completeness against and what names the version in the POST, and starting
+       without it would bounce a visitor who has answered everything. */
     if (!started.current) {
+      if (quiz === null) return;
       started.current = true;
 
       /* Read the store directly rather than through `useFunnel`: this runs once, and
@@ -136,7 +178,52 @@ export function Calculating() {
      without a version to pin it to - so it is reported rather than spun on. Reuses the
      panel below by feeding it the same state; `reload` re-fetches the definition and
      the effect then starts the write on its own. */
-  const stalled = error ?? (quiz === null ? definitionError : null);
+  const stalled =
+    error ?? (quiz === null && !claiming ? definitionError : null);
+
+  if (askReplace) {
+    return (
+      <div className="flex flex-col items-center text-center">
+        <ShieldMark monotone className="w-[37px] text-brand" />
+        <h1 className="mt-8 max-w-[420px] text-2xl leading-9 font-bold text-ink">
+          You took the quiz before
+        </h1>
+        <p className="mt-4 max-w-[420px] text-base text-ink-muted">
+          Replace your answers with the ones you just gave?
+        </p>
+        <button
+          type="button"
+          disabled={replacing}
+          aria-busy={replacing}
+          onClick={() => {
+            setReplacing(true);
+            pending.current = run(true);
+            pending.current.then((outcome) => {
+              setReplacing(false);
+              setAskReplace(false);
+              apply(outcome);
+            });
+          }}
+          className={`mt-8 flex h-14 w-full max-w-[317px] items-center justify-center rounded-full bg-brand text-lg font-semibold text-ink-inverse transition-colors hover:bg-cta ${
+            replacing ? "shimmer" : ""
+          }`}
+        >
+          {replacing ? "Saving…" : "Yes, use my new answers"}
+        </button>
+        <button
+          type="button"
+          disabled={replacing}
+          onClick={() => {
+            keepEarlierAnswers();
+            router.push(STEP_PATHS.score);
+          }}
+          className="mt-5 text-sm font-medium text-brand transition-colors hover:opacity-70 disabled:text-ink-faint"
+        >
+          No, keep my earlier answers
+        </button>
+      </div>
+    );
+  }
 
   if (stalled !== null) {
     return (
@@ -160,7 +247,7 @@ export function Calculating() {
                at one problem. With no definition there is nothing to write yet, so the
                retry re-fetches it and the effect picks up from there; `started` is
                still false in that case, so it will. */
-            if (quiz === null) return reload();
+            if (quiz === null && !claiming) return reload();
             pending.current = run();
             pending.current.then(apply);
           }}

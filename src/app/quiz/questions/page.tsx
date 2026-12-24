@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { ResumeGate } from "@/components/funnel/ResumeGate";
 import { QuizFlow } from "@/components/quiz/QuizFlow";
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export default function QuizQuestionsPage() {
     <main className="relative min-h-[100dvh] bg-canvas-tint pt-[65px]">
       <SiteHeader />
       <Suspense>
-        <QuizFlow />
+        {/* Flow b: a visitor back with saved answers is asked to continue first. */}
+        <ResumeGate hold>
+          <QuizFlow />
+        </ResumeGate>
       </Suspense>
     </main>
   );

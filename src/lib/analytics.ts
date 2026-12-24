@@ -4,6 +4,7 @@ import { ANSWER_ANALYTICS_APPROVED } from "./analytics-approval";
 import { type MappedQuestion, QUIZ_ANALYTICS_MAP } from "./analytics-quiz-map";
 import { freezeAttribution, getAttribution } from "./attribution";
 import { readConsent } from "./consent";
+import { currentFlow } from "./flow";
 import { readFunnel } from "./funnel-state";
 import { saidUnder18 } from "./not-eligible";
 import {
@@ -26,6 +27,18 @@ import {
  *                                                           question_number, answer?
  *   quiz_complete  the last question answered               quiz_version, question_count
  *   score_shown    a generated score on the result screen   (attribution only)
+ *
+ * and, for the sign-up test (`lib/flow.ts`), one event per step after the quiz, none
+ * carrying anything but attribution and the flow:
+ *
+ *   details_submitted    a: name, email and phone sent (the code went out)
+ *                        b: name and email sent (the answers were saved)
+ *   email_verified       b: the link in the email was opened
+ *   score_preview_shown  b: the score on screen before the phone number
+ *   code_verified        a and b: the six-digit code accepted
+ *
+ * Every event carries `flow` ("a" or "b"), so each step can be split by flow. The
+ * quiz itself is the same in both: `quiz_complete` is "quiz finished" for both.
  *
  * `score_shown` is the Lead conversion: it fires once the score has loaded and is on
  * screen, not when the URL changes to /score - a pending or failed score, or a redirect
@@ -60,7 +73,23 @@ export type AnalyticsEvent =
       answer?: string;
     }
   | { event: "quiz_complete"; quiz_version: string; question_count: number }
-  | { event: "score_shown" };
+  | { event: "score_shown" }
+  | { event: StepEventName };
+
+/** The steps after the quiz, recorded for the a/b sign-up test. No fields of their own. */
+export type StepEventName =
+  | "details_submitted"
+  | "email_verified"
+  | "score_preview_shown"
+  | "code_verified";
+
+const STEP_EVENT_NAMES: readonly StepEventName[] = [
+  "details_submitted",
+  "email_verified",
+  "score_preview_shown",
+  "code_verified",
+];
+const STEP_EVENTS: ReadonlySet<string> = new Set(STEP_EVENT_NAMES);
 
 export type AnalyticsEventName = AnalyticsEvent["event"];
 
@@ -69,6 +98,7 @@ const EVENT_NAMES: ReadonlySet<string> = new Set<AnalyticsEventName>([
   "quiz_answer",
   "quiz_complete",
   "score_shown",
+  ...STEP_EVENT_NAMES,
 ]);
 
 /* Bounds for every value that travels, so a wrong argument is dropped rather than
@@ -108,6 +138,7 @@ const CLEARED: Payload = {
   question_number: undefined,
   answer: undefined,
   question_count: undefined,
+  flow: undefined,
   page_variant: undefined,
   utm_source: undefined,
   utm_medium: undefined,
@@ -141,9 +172,13 @@ function answerAllowed(version: string, id: string, answer: string): boolean {
  */
 function payloadOf(e: AnalyticsEvent): Payload | null {
   if (!EVENT_NAMES.has(e.event)) return null;
-  if (e.event === "score_shown") return { event: e.event, ...CLEARED, ...getAttribution() };
+  const flow = currentFlow();
+  if (e.event === "score_shown" || STEP_EVENTS.has(e.event)) {
+    return { event: e.event, ...CLEARED, flow, ...getAttribution() };
+  }
+  if (!("quiz_version" in e)) return null;
   if (typeof e.quiz_version !== "string" || !QUIZ_VERSION.test(e.quiz_version)) return null;
-  const base: Payload = { event: e.event, ...CLEARED, quiz_version: e.quiz_version, ...getAttribution() };
+  const base: Payload = { event: e.event, ...CLEARED, quiz_version: e.quiz_version, flow, ...getAttribution() };
 
   switch (e.event) {
     case "quiz_start":
@@ -171,6 +206,9 @@ function payloadOf(e: AnalyticsEvent): Payload | null {
  * answer to a question already reported is not sent again - the first committed
  * answer is the one counted. A retake against a new quiz version is a new quiz.
  *
+ * The step events count once per tab the same way: a reload of the waiting screen is
+ * not a second verification.
+ *
  * `score_shown` has no version, so it counts once per tab outright: one Lead per
  * verified session, however often the score is reloaded or revisited. The session
  * lives in the same tab's sessionStorage, so no other tab can show this score.
@@ -180,7 +218,7 @@ const SENT_KEY = "imageshield.analytics.v1";
 const sentInMemory = new Set<string>();
 
 function dedupeKey(e: AnalyticsEvent): string {
-  if (e.event === "score_shown") return e.event;
+  if (!("quiz_version" in e)) return e.event;
   return e.event === "quiz_answer"
     ? `${e.event}:${e.quiz_version}:${e.question}`
     : `${e.event}:${e.quiz_version}`;
@@ -376,5 +414,17 @@ export function trackScoreShown(): void {
     track({ event: "score_shown" });
   } catch {
     // Dropped: a missing event is better than a result screen that throws.
+  }
+}
+
+/**
+ * One of the sign-up steps after the quiz - see the list at the top. Once per tab, like
+ * the rest; the flow is read at the push.
+ */
+export function trackStep(event: StepEventName): void {
+  try {
+    track({ event });
+  } catch {
+    // Dropped: a missing event is better than a screen that throws.
   }
 }

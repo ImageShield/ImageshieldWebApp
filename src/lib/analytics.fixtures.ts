@@ -13,6 +13,9 @@ export const definitionOf = (version: string): QuizDefinition => ({
 });
 
 const ATTRIBUTION_KEYS = [
+  /* Not attribution, but on every event the same way: the sign-up flow (a or b).
+     analytics.flow.test.ts asserts it. */
+  "flow",
   "page_variant",
   "utm_source",
   "utm_medium",

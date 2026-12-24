@@ -43,12 +43,23 @@ export type FunnelState = {
    *  backend directly. */
   challengeId?: string;
   /** Contact details collected on the details form, carried through to the verify
-   *  step so the lead can be saved after OTP verification. */
+   *  step so the lead can be saved after OTP verification.
+   *
+   *  Flow b leaves out `lastName` and `email`: its email is verified with the saved
+   *  answers and added to the account by the claim, and only the first name is
+   *  written to the profile (WEB-CONTRACT-2026-12-23 §6). Absent means "don't
+   *  write", which is not the same as flow a's empty last name. */
   contact?: {
     firstName: string;
-    lastName: string;
-    email: string;
+    lastName?: string;
+    email?: string;
     ageConfirmed: boolean;
+  };
+  /** Flow b: the last name and marketing-email choice typed on the email screen, kept
+   *  for "Change email", which saves the answers again with the same details. */
+  savedDetails?: {
+    lastName: string;
+    marketingEmailOptIn: boolean;
   };
   lastStep?: FunnelStep;
 };

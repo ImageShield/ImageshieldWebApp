@@ -86,7 +86,7 @@ export type OtpStartResult =
   | { ok: true; phone: string; challengeId: string; resendAfter: number | null }
   | { ok: false; error: string; status: number; blocked?: boolean };
 
-export async function startOtp(contact: Contact): Promise<OtpStartResult> {
+export async function startOtp(contact: Pick<Contact, "phone">): Promise<OtpStartResult> {
   let challenge: OtpChallenge;
   try {
     challenge = await call<OtpChallenge>("POST", "/v1/auth/otp", {
@@ -136,10 +136,22 @@ export type OtpVerifyResult =
   | { ok: true; quizAlreadyTaken: boolean }
   | { ok: false; error: string; status: number; blocked?: boolean };
 
+/**
+ * What is written to the profile after the code. `lastName` and `email` are left out by
+ * flow b, which must not touch either: the claim adds its verified email, and a
+ * `last_name: ""` would blank a name HubSpot already holds.
+ */
+export type LeadContact = {
+  firstName: string;
+  lastName?: string;
+  email?: string;
+  ageConfirmed: boolean;
+};
+
 export async function verifyOtp(
   challengeId: string,
   code: string,
-  contact: { firstName: string; lastName: string; email: string; ageConfirmed: boolean },
+  contact: LeadContact,
 ): Promise<OtpVerifyResult> {
   // Verify the OTP
   let pair: TokenPair & { onboarding?: Onboarding };
@@ -236,23 +248,24 @@ export async function resendOtp(phone: string): Promise<OtpResendResult> {
 
 /* ── Lead save ─────────────────────────────────────────────────────────────── */
 
-async function saveLead(
-  contact: { firstName: string; lastName: string; email: string; ageConfirmed: boolean },
-  me: Me | null,
-): Promise<boolean> {
+async function saveLead(contact: LeadContact, me: Me | null): Promise<boolean> {
   const dobKnownMissing = me?.person ? !me.person.date_of_birth : false;
   const needsDob = contact.ageConfirmed && dobKnownMissing;
 
-  try {
-    await callAsUser<unknown>("PATCH", "/v1/me/profile", {
-      body: {
-        first_name: contact.firstName,
-        last_name: contact.lastName,
-        ...(needsDob ? { date_of_birth: SYNTHETIC_ADULT_DOB } : {}),
-      },
-    });
+  /* Built from what is present. Flow b sends the first name (it has to land BEFORE the
+     claim, which starts the HubSpot sync that would otherwise blank it) and no last
+     name or email; a blank first name, which flow b allows, is not written at all. */
+  const profile: Record<string, string> = {};
+  if (contact.firstName.trim() !== "") profile.first_name = contact.firstName;
+  if (contact.lastName !== undefined) profile.last_name = contact.lastName;
+  if (needsDob) profile.date_of_birth = SYNTHETIC_ADULT_DOB;
 
-    const wanted = contact.email.trim();
+  try {
+    if (Object.keys(profile).length > 0) {
+      await callAsUser<unknown>("PATCH", "/v1/me/profile", { body: profile });
+    }
+
+    const wanted = (contact.email ?? "").trim();
     const onRecord = me?.person.email?.trim() ?? "";
     if (wanted !== "" && wanted.toLowerCase() !== onRecord.toLowerCase()) {
       await callAsUser<void>("POST", "/v1/me/email", {

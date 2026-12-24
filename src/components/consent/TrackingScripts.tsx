@@ -4,11 +4,11 @@ import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useEffect } from "react";
 import { type Consent, googleConsent } from "@/lib/consent";
+import { HUBSPOT_PORTAL_ID } from "@/lib/hubspot-form";
 import { reloadIfTrackingSurvived, trackingBlocked } from "@/lib/not-eligible";
 
 /** The same container imageshield.com runs. */
 const GTM_ID = "GTM-NM7B8G3X";
-const HUBSPOT_PORTAL_ID = "20495177";
 
 /**
  * Tag Manager and HubSpot, each rendered only once the visitor has opted into its

@@ -1,0 +1,149 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writeFunnel } from "@/lib/funnel-state";
+import { readSaved, writeSaved } from "@/lib/saved-answers";
+import { CheckEmail, POLL_FOR_MS, POLL_MS } from "./CheckEmail";
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => nav }));
+vi.mock("@/lib/use-quiz-definition", () => ({ invalidateQuizDefinition: vi.fn() }));
+
+const fetchMock = vi.fn();
+let statuses: string[] = [];
+let resends: Array<{ status: number; body: unknown }> = [];
+
+const calls = (path: string) =>
+  fetchMock.mock.calls.filter(([url]) => String(url).endsWith(path));
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.localStorage.setItem("imageshield.flow.v1", "b");
+  writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "sam@gmail.com" });
+  writeFunnel({ answers: { age: "18-24" } });
+  statuses = [];
+  resends = [];
+  nav.push.mockReset();
+  nav.replace.mockReset();
+  fetchMock.mockReset().mockImplementation(async (url: string) => {
+    if (url.endsWith("/check")) {
+      return new Response(JSON.stringify({ status: statuses.shift() ?? "unverified" }), { status: 200 });
+    }
+    if (url.endsWith("/resend")) {
+      const reply = resends.shift() ?? { status: 200, body: { status: "sent" } };
+      return new Response(JSON.stringify(reply.body), { status: reply.status });
+    }
+    throw new Error(`unexpected ${url}`);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function mount() {
+  render(<CheckEmail />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+describe("CheckEmail", () => {
+  it("names the address and offers the right mail button, in a new tab", async () => {
+    await mount();
+    expect(screen.getByText("sam@gmail.com")).toBeTruthy();
+    const open = screen.getByRole("link", { name: "Open Gmail" }) as HTMLAnchorElement;
+    expect(open.href).toBe("https://mail.google.com/");
+    expect(open.target).toBe("_blank");
+    expect(screen.getByText("Keep this page open. After you open the link, come back here.")).toBeTruthy();
+  });
+
+  it("has no button for an address it doesn't know", async () => {
+    writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "sam@example.org" });
+    await mount();
+    expect(screen.queryByRole("link", { name: /^Open / })).toBeNull();
+    expect(screen.getByText("Open the email from ImageShield in your inbox.")).toBeTruthy();
+  });
+
+  it("asks every 3 seconds, and shows the score once the link is opened", async () => {
+    statuses = ["unverified", "ready"];
+    await mount();
+    await tick(POLL_MS);
+    expect(calls("/check")).toHaveLength(1);
+    expect(nav.replace).not.toHaveBeenCalled();
+    await tick(POLL_MS);
+    expect(calls("/check")).toHaveLength(2);
+    expect(nav.replace).toHaveBeenCalledWith("/preview");
+  });
+
+  it("asks at once when the page becomes visible again", async () => {
+    statuses = ["ready"];
+    await mount();
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await Promise.resolve();
+    });
+    await tick(0);
+    expect(nav.replace).toHaveBeenCalledWith("/preview");
+  });
+
+  it("drops the code and starts the quiz when it is gone", async () => {
+    statuses = ["gone"];
+    await mount();
+    await tick(POLL_MS);
+    expect(readSaved()).toBeNull();
+    expect(nav.replace).toHaveBeenCalledWith("/quiz/questions");
+  });
+
+  it("stops after 30 minutes and offers a button that checks once", async () => {
+    await mount();
+    await tick(POLL_FOR_MS + POLL_MS);
+    const asked = calls("/check").length;
+    await tick(POLL_MS * 3);
+    expect(calls("/check")).toHaveLength(asked);
+
+    statuses = ["ready"];
+    fireEvent.click(screen.getByRole("button", { name: "I've opened the link" }));
+    await tick(0);
+    expect(nav.replace).toHaveBeenCalledWith("/preview");
+  });
+
+  it("holds the resend for 30 seconds after each send", async () => {
+    await mount();
+    const button = () => screen.getByRole("button", { name: /Send it again/ }) as HTMLButtonElement;
+    expect(button().disabled).toBe(true);
+    /* A second at a time: each step of the countdown is scheduled after a render. */
+    for (let s = 0; s < 30; s += 1) await tick(1000);
+    expect(button().disabled).toBe(false);
+    fireEvent.click(button());
+    await tick(0);
+    expect(calls("/resend")).toHaveLength(1);
+    expect(JSON.parse(String(calls("/resend")[0][1].body))).toStrictEqual({ resume_code: "rc-1" });
+    expect(screen.getByText("We've sent it again.")).toBeTruthy();
+    expect(button().disabled).toBe(true);
+  });
+
+  it("offers Change email while the answers are in the tab, and Start again when not", async () => {
+    await mount();
+    expect(screen.getByRole("link", { name: "Change email" }).getAttribute("href")).toBe("/email");
+    cleanup();
+
+    writeFunnel({ answers: {} });
+    await mount();
+    expect(screen.queryByRole("link", { name: "Change email" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    expect(readSaved()).toBeNull();
+    expect(nav.replace).toHaveBeenCalledWith("/quiz/questions");
+  });
+
+  it("sends a browser with no code back to the email step", async () => {
+    window.localStorage.removeItem("imageshield.saved-answers.v1");
+    await mount();
+    expect(nav.replace).toHaveBeenCalledWith("/email");
+  });
+});

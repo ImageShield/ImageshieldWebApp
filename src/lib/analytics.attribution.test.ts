@@ -33,13 +33,16 @@ const NINE_V3 = {
 };
 const NINE_KEYS = Object.keys(NINE_V3);
 
-/** The events only (each is followed by an event-less reset push), as JSON would carry them. */
+/** The events only (each is followed by an event-less reset push), as JSON would carry them.
+ *  Without `flow`, which rides on every event too and has its own test file. */
 const events = () =>
-  JSON.parse(
-    JSON.stringify(
-      ((window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer ?? []).filter((e) => "event" in e),
-    ),
-  ) as Record<string, unknown>[];
+  (
+    JSON.parse(
+      JSON.stringify(
+        ((window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer ?? []).filter((e) => "event" in e),
+      ),
+    ) as Record<string, unknown>[]
+  ).map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "flow")));
 const layer = () => (window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer!;
 
 const ANSWERS_SO_FAR = (upTo: string) => {

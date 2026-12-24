@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { Check } from "@/components/landing/icons";
 import { trackAnswer, trackComplete, trackStart } from "@/lib/analytics";
 import { hasSession } from "@/lib/browser-session";
-import { nextPath, STEP_PATHS } from "@/lib/funnel";
+import { currentFlow } from "@/lib/flow";
+import { FLOW_B_PATHS, nextPath, STEP_PATHS } from "@/lib/funnel";
 import {
   readFunnel,
   saveAnswer,
@@ -151,9 +152,14 @@ export function QuizFlow() {
       leaveForNotEligible("push");
       return;
     }
+    /* Flow b asks for a name and email next, and the phone only after the score -
+       see `lib/flow.ts`. The signed-in shortcut above holds for both flows: that
+       visitor has proved their number already. */
     const onwards = hasSession()
       ? STEP_PATHS.calculating
-      : (nextPath("quiz-questions") ?? STEP_PATHS.landing);
+      : currentFlow() === "b"
+        ? FLOW_B_PATHS.email
+        : (nextPath("quiz-questions") ?? STEP_PATHS.landing);
     router.push(onwards);
   }
 

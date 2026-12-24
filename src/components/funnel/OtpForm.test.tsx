@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeFunnel } from "@/lib/funnel-state";
+import { writeSaved } from "@/lib/saved-answers";
 import { OtpForm } from "./OtpForm";
 
 /* The full-page hop to /not-eligible, recorded rather than performed (jsdom can't navigate). */
@@ -28,6 +29,8 @@ vi.mock("@/lib/browser-auth", () => ({
 }));
 
 beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("imageshield.flow.v1", "a");
   push.mockReset();
   replace.mockReset();
   mockVerifyOtp.mockReset().mockResolvedValue({ ok: true, quizAlreadyTaken: false });
@@ -94,6 +97,31 @@ describe("OtpForm", () => {
 
       await waitFor(() => expect(push).toHaveBeenCalledWith("/score"));
       expect(push).not.toHaveBeenCalledWith("/calculating");
+    });
+
+    /* Flow b: `/calculating` claims the saved answers - and asks an account that took
+       the quiz before whether to replace them, so this screen doesn't skip it. */
+    it("sends flow b on to claim the saved answers, even for an account with a score", async () => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      writeSaved({ code: "rc", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "s@x.co" });
+      writeFunnel({ phone: "+15551230000", answers: {}, challengeId: "ch_123", contact: { firstName: "Sam", ageConfirmed: true } });
+      mockVerifyOtp.mockResolvedValue({ ok: true, quizAlreadyTaken: true });
+      render(<OtpForm />);
+
+      enterCode();
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/calculating"));
+      expect(mockVerifyOtp).toHaveBeenCalledWith("ch_123", "123456", { firstName: "Sam", ageConfirmed: true });
+    });
+
+    it("points flow b's 'different number' back at the score screen", async () => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      writeSaved({ code: "rc", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "s@x.co" });
+      writeFunnel({ phone: "+15551230000", answers: {}, challengeId: "ch_123" });
+      render(<OtpForm />);
+      await waitFor(() =>
+        expect(screen.getByRole("link", { name: "Use a different number" }).getAttribute("href")).toBe("/preview"),
+      );
     });
 
     it("sends a new account on to be scored", async () => {

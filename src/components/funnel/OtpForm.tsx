@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { backPath, nextPath, STEP_PATHS } from "@/lib/funnel";
+import { trackStep } from "@/lib/analytics";
+import { FLOW_B_PATHS, nextPath, STEP_PATHS } from "@/lib/funnel";
 import { leaveForNotEligible } from "@/lib/not-eligible";
 import { readFunnel, useFunnel, writeFunnel } from "@/lib/funnel-state";
 import { declaresMinor } from "@/lib/quiz";
 import { verifyOtp, resendOtp } from "@/lib/browser-auth";
+import { savedAnswersInPlay } from "@/lib/saved-answers";
 
 /**
  * The six-digit code, ported from the app's OTPScreen.
@@ -51,6 +53,11 @@ export function OtpForm() {
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(resendAfter ?? FALLBACK_COOLDOWN_S);
+  /* Where the number was typed, which every "different number" way out returns to:
+     flow a's details form, or flow b's score screen. Known only once mounted - it
+     turns on localStorage - so the server's links point at flow a's and are
+     corrected on the first client render. */
+  const [phoneStep, setPhoneStep] = useState<string>(STEP_PATHS.details);
 
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
   /* Guards the auto-submit against a double fire. The server counts every wrong
@@ -69,11 +76,13 @@ export function OtpForm() {
       leaveForNotEligible("replace");
       return;
     }
+    const typedAt = savedAnswersInPlay() === null ? STEP_PATHS.details : FLOW_B_PATHS.preview;
     // No number means the details step never completed, so no code was ever sent.
     if (!readFunnel().phone) {
-      router.replace(STEP_PATHS.details);
+      router.replace(typedAt);
       return;
     }
+    Promise.resolve().then(() => setPhoneStep(typedAt));
     boxes.current[0]?.focus();
   }, [router]);
 
@@ -132,10 +141,16 @@ export function OtpForm() {
           return;
         }
 
+        trackStep("code_verified");
+        /* Flow b always goes on to `/calculating`, which claims the saved answers -
+           including for an account that took the quiz before, which the claim asks
+           about rather than this screen deciding. */
         router.push(
-          result.quizAlreadyTaken === true
-            ? STEP_PATHS.score
-            : (nextPath("otp") ?? STEP_PATHS.landing),
+          savedAnswersInPlay() !== null
+            ? STEP_PATHS.calculating
+            : result.quizAlreadyTaken === true
+              ? STEP_PATHS.score
+              : (nextPath("otp") ?? STEP_PATHS.landing),
         );
       } catch {
         setError("We couldn't reach the server. Check your connection.");
@@ -242,7 +257,7 @@ export function OtpForm() {
      user it failed - the way it stays honest is by always leaving this door open. */
   const changeNumber = (
     <Link
-      href={STEP_PATHS.details}
+      href={phoneStep}
       className="text-sm font-medium text-brand transition-colors hover:opacity-70"
     >
       Use a different number
@@ -260,7 +275,7 @@ export function OtpForm() {
           won&apos;t shorten it. Another number can start straight away.
         </p>
         <Link
-          href={STEP_PATHS.details}
+          href={phoneStep}
           className="mt-8 flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
         >
           Use a different number
@@ -280,7 +295,7 @@ export function OtpForm() {
           text you a new one.
         </p>
         <Link
-          href={STEP_PATHS.details}
+          href={phoneStep}
           className="mt-8 flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
         >
           Enter your number again
@@ -352,7 +367,7 @@ export function OtpForm() {
       <div className="mt-12 flex flex-col-reverse gap-4 sm:flex-row sm:justify-center sm:gap-5">
         <button
           type="button"
-          onClick={() => router.push(backPath("otp") ?? STEP_PATHS.details)}
+          onClick={() => router.push(phoneStep)}
           className="flex h-14 items-center justify-center rounded-full bg-canvas text-base font-semibold text-brand-ink transition-colors hover:bg-surface sm:w-44"
         >
           Back

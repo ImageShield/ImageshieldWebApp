@@ -43,8 +43,11 @@ const api = start(process.execPath, [join("tools", "dev-api", "server.mjs")], {
   DEV_API_PORT: PORT,
 });
 
+/* NEXT_PUBLIC_: the browser calls the API itself now (there is no proxy), so the
+   address has to reach the client bundle. Set in the environment, it outranks
+   .env.local's. */
 const web = start(join("node_modules", ".bin", "next"), ["dev"], {
-  IMAGESHIELD_API_URL: `http://localhost:${PORT}`,
+  NEXT_PUBLIC_IMAGESHIELD_API_URL: `http://localhost:${PORT}`,
 });
 
 /* The fixture dying on its own is nearly always "port already in use", and the dev

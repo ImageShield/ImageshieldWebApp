@@ -1,0 +1,72 @@
+# Sign-up A/B test: events and the `flow` field
+
+**For:** whoever sets up Tag Manager and GA4 for `quiz.imageshield.com`, alongside
+[GTM_GA4_HANDOFF.md](GTM_GA4_HANDOFF.md).
+**Container:** `GTM-NM7B8G3X`
+**Status:** in the code, not yet released. The backend it depends on (saved quiz
+answers) is not on production yet.
+
+## The test
+
+Half of all visitors get each sign-up flow, chosen at random on their first visit and
+kept in that browser, so a returning visitor gets the same one.
+
+| Flow | After the quiz |
+|---|---|
+| `a` (today's) | name, email and phone on one form → 6-digit code → score |
+| `b` (new) | name and email → link in an email to verify it → score → phone → 6-digit code → full report |
+
+The split runs only in a build with `NEXT_PUBLIC_SIGNUP_AB_TEST=on`. Until then every
+visitor is in flow a, and `flow` is always `"a"`.
+
+Testers can force a flow with `?flow=a` or `?flow=b` on any page; the choice is kept.
+These links are for testing only and should never go to real visitors.
+
+## What changes in the data layer
+
+1. **Every event now carries `flow`**, `"a"` or `"b"`: the three quiz events,
+   `score_shown`, and the four new events below. It is cleared after each event, like
+   the other fields.
+2. **Four new events**, one per step after the quiz. They carry only `flow` and the
+   attribution fields (`page_variant`, the `utm_*` fields and click IDs), never a
+   name, email, phone number or code. Each is sent at most once per browser tab.
+
+| Event | Flow | Fires when |
+|---|---|---|
+| `details_submitted` | a, b | **a:** name, email and phone sent, and the code went out. **b:** name and email sent, and the answers were saved |
+| `email_verified` | b | the visitor opened the link in the email (seen by the quiz page) |
+| `score_preview_shown` | b | the score is on screen, before the phone number |
+| `code_verified` | a, b | the 6-digit code was accepted |
+
+Unchanged: `quiz_complete` is "quiz finished" in both flows, and `score_shown` (the
+Lead conversion) still fires only when the **full** score page is on screen, which
+in flow b is after the code. `score_preview_shown` is deliberately a separate event
+so the Lead conversion keeps one meaning across both flows.
+
+Example push:
+
+```js
+{ event: "email_verified", flow: "b", page_variant: "v3", utm_source: "google" }
+```
+
+## Container changes
+
+- **Data Layer Variable** `DLV - flow` → `flow` (Version 2, no default).
+- **Trigger** `CE - quiz funnel`: widen the regex to
+
+  ```
+  ^(quiz_start|quiz_answer|quiz_complete|details_submitted|email_verified|score_preview_shown|code_verified)$
+  ```
+
+- **Tag** `GA4 - Event - quiz funnel`: add the event parameter `flow` → `{{DLV - flow}}`.
+- **GA4**: register `flow` as an event-scoped custom dimension.
+
+## Reading the result
+
+Funnel exploration, broken down by `flow`:
+
+- a: `quiz_complete` → `details_submitted` → `code_verified` → `score_shown`
+- b: `quiz_complete` → `details_submitted` → `email_verified` → `score_preview_shown` → `code_verified` → `score_shown`
+
+Compare `code_verified` (a verified phone) and `score_shown` per `quiz_complete`
+between the two flows.

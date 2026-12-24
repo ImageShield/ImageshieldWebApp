@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { ShieldMark } from "@/components/ShieldMark";
 import { trackScoreShown } from "@/lib/analytics";
 import { STEP_PATHS } from "@/lib/funnel";
 import { loadScore, type ScoreLoad } from "@/lib/browser-score";
+import { consumeEmailNotice } from "@/lib/saved-answers";
 import { ResumeSave } from "./ResumeSave";
 import { ScoreResult } from "./ScoreResult";
 import { SessionRefresh } from "./SessionRefresh";
@@ -24,9 +25,17 @@ function Centred({ children }: { children: React.ReactNode }) {
 export function ScoreLoader() {
   const router = useRouter();
   const [loaded, setLoaded] = useState<ScoreLoad | null>(null);
+  /* Flow b's claim may have something to say about the email it tried to add. Taken
+     with the score, once: a reload of this screen doesn't repeat it. */
+  const [notice, setNotice] = useState<string | null>(null);
+  /* Consumed once and held: React runs this effect twice in development, and the
+     second pass would otherwise find nothing left. */
+  const emailNotice = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
+    emailNotice.current ??= consumeEmailNotice();
+    const said = emailNotice.current;
     loadScore().then((result) => {
       if (!live) return;
       if (result.ok === false && result.reason === "signed-out") {
@@ -38,6 +47,7 @@ export function ScoreLoader() {
         return;
       }
       setLoaded(result);
+      if (said !== null) setNotice(said);
     });
     return () => {
       live = false;
@@ -123,5 +133,5 @@ export function ScoreLoader() {
     }
   }
 
-  return <ScoreResult record={loaded.record} handoff={loaded.handoff} />;
+  return <ScoreResult record={loaded.record} handoff={loaded.handoff} notice={notice} />;
 }

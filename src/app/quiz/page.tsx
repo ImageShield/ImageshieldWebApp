@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ResumeGate } from "@/components/funnel/ResumeGate";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { ShieldMark } from "@/components/ShieldMark";
 import { nextPath, STEP_PATHS } from "@/lib/funnel";
@@ -37,6 +38,8 @@ export default function QuizIntroPage() {
     <main className="relative min-h-[100dvh] bg-canvas-tint">
       <SiteHeader />
 
+      {/* Flow b: a visitor back with saved answers is asked to continue first. */}
+      <ResumeGate>
       <div className="mx-auto w-full max-w-[576px] px-5 pt-[65px]">
         <div className="pt-16 pb-24 sm:pt-24 lg:pt-[199px]">
           {/* The badge carries its own glow: a slightly larger disc of the same
@@ -80,6 +83,7 @@ export default function QuizIntroPage() {
           </Link>
         </div>
       </div>
+      </ResumeGate>
     </main>
   );
 }

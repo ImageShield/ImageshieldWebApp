@@ -56,6 +56,17 @@ function load(): Promise<QuizDefinition> {
   return inFlight;
 }
 
+/**
+ * Forgets the definition this tab holds, so the next screen to ask fetches it again.
+ * For when the API says the quiz has moved on (`QUIZ_VERSION_INACTIVE`): the cached copy
+ * is the old quiz, and the questions screen would otherwise ask it again and reconcile
+ * the stored answers against it.
+ */
+export function invalidateQuizDefinition(): void {
+  cached = null;
+  inFlight = null;
+}
+
 export function useQuizDefinition(): State & { reload: () => void } {
   const [state, setState] = useState<State>(() =>
     cached === null ? LOADING : { status: "ready", quiz: cached, error: null },

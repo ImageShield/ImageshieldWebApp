@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { AttributionCapture } from "@/components/AttributionCapture";
 import { ConsentManager } from "@/components/consent/ConsentManager";
 import { FaviconTheme } from "@/components/FaviconTheme";
+import { FlowCapture } from "@/components/FlowCapture";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Here, not per screen: the root layout is never remounted by a client-side
             navigation, so the choice and the scripts it allowed load once. */}
         <AttributionCapture />
+        <FlowCapture />
         <ConsentManager>{children}</ConsentManager>
         <FaviconTheme />
       </body>

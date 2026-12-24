@@ -17,6 +17,9 @@ it("keeps crawlers out of the private funnel routes and the API", () => {
     "/otp",
     "/calculating",
     "/score",
+    "/email",
+    "/check-email",
+    "/preview",
     "/not-eligible",
     "/api/",
   ]);

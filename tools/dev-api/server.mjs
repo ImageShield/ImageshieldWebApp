@@ -36,6 +36,7 @@
  * because the score screen builds its cards from them - see `scoreFor`.
  */
 import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -78,6 +79,47 @@ const access = new Map();
 const refresh = new Map();
 
 let quizWriteFailed = false;
+
+/**
+ * Flow b's saved answers (WEB-CONTRACT-2026-12-23-SAVED-QUIZ-ANSWERS), by resume code.
+ * No email is sent: the verification link is printed to this terminal instead. Open it
+ * in a browser (or curl it) to verify the address.
+ */
+const drafts = new Map();
+/** verification token → resume code */
+const draftTokens = new Map();
+const DRAFT_TTL_MS = 30 * 24 * 60 * 60_000;
+
+const draftStatus = (draft) => {
+  if (draft === undefined || draft.claimed || draft.expiresAt < Date.now()) return "gone";
+  if (draft.quiz_version !== quiz.quiz_version) return "retake";
+  return draft.verified ? "ready" : "unverified";
+};
+
+const printVerifyLink = (code) => {
+  const token = randomBytes(16).toString("hex");
+  draftTokens.set(token, code);
+  console.log(
+    `      ↳ verify ${drafts.get(code).email}: http://localhost:${String(config.port)}/v1/quiz/saved-answers/verify?token=${token}`,
+  );
+};
+
+/** The `quiz_version` and `answers` checks `POST /v1/quiz/responses` makes. Null when fine. */
+const answersProblem = (body) => {
+  if (body.quiz_version !== quiz.quiz_version) {
+    return ["QUIZ_VERSION_INACTIVE", "quiz_version is not the active definition"];
+  }
+  for (const [key, value] of Object.entries(body.answers ?? {})) {
+    const question = quiz.questions.find((q) => q.key === key);
+    if (question === undefined) return ["UNRECOGNISED_ANSWER", `unknown question: ${key}`];
+    for (const one of Array.isArray(value) ? value : [value]) {
+      if (!question.options.includes(one)) {
+        return ["UNRECOGNISED_ANSWER", `${key}: ${one} is not an option`];
+      }
+    }
+  }
+  return null;
+};
 
 const accountFor = (phone) => {
   if (!accounts.has(phone)) {
@@ -391,6 +433,110 @@ const ROUTES = {
     });
   },
 
+  /* ── flow b ─────────────────────────────────────────────────────────────── */
+
+  "POST /v1/quiz/saved-answers": (req, res, body) => {
+    const problem = answersProblem(body);
+    if (problem !== null) return fail(res, 400, problem[0], problem[1]);
+    if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) {
+      return fail(res, 400, "VALIDATION_FAILED", "email: Enter a valid email address");
+    }
+    const code = randomBytes(32).toString("base64url");
+    const expiresAt = Date.now() + DRAFT_TTL_MS;
+    drafts.set(code, {
+      quiz_version: body.quiz_version,
+      answers: body.answers,
+      email: body.email.trim().toLowerCase(),
+      first_name: body.first_name ?? null,
+      verified: false,
+      claimed: false,
+      expiresAt,
+    });
+    printVerifyLink(code);
+    return send(res, 201, { resume_code: code, expires_at: new Date(expiresAt).toISOString() });
+  },
+
+  /* The page the email's button opens. On the API, not the quiz site, and with no
+     link back: a link would have to carry the code. */
+  "GET /v1/quiz/saved-answers/verify": (req, res) => {
+    const token = new URL(req.url, "http://localhost").searchParams.get("token");
+    const draft = drafts.get(draftTokens.get(token));
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    if (draft === undefined || draftStatus(draft) === "gone") {
+      res.statusCode = 410;
+      return res.end("<p>This link has expired. Go back to the quiz page to get a new one.</p>");
+    }
+    draft.verified = true;
+    res.statusCode = 200;
+    return res.end(
+      "<p>Email verified. Go back to the page where you took the quiz to see your score.</p>",
+    );
+  },
+
+  "POST /v1/quiz/saved-answers/resend": (req, res, body) => {
+    const status = draftStatus(drafts.get(body.resume_code));
+    if (status !== "unverified") return send(res, 200, { status });
+    printVerifyLink(body.resume_code);
+    return send(res, 200, { status: "sent" });
+  },
+
+  "POST /v1/quiz/saved-answers/check": (req, res, body) => {
+    if (typeof body.resume_code !== "string" || body.resume_code.length < 10) {
+      return fail(res, 400, "VALIDATION_FAILED", "resume_code: Invalid");
+    }
+    return send(res, 200, { status: draftStatus(drafts.get(body.resume_code)) });
+  },
+
+  "POST /v1/quiz/saved-answers/score": (req, res, body) => {
+    const draft = drafts.get(body.resume_code);
+    const status = draftStatus(draft);
+    if (status === "gone") return fail(res, 404, "SAVED_ANSWERS_NOT_FOUND", "not found");
+    if (status === "retake") return fail(res, 409, "QUIZ_VERSION_INACTIVE", "the quiz has changed");
+    if (status === "unverified") {
+      return fail(res, 409, "SAVED_ANSWERS_EMAIL_UNVERIFIED", "the email is not verified");
+    }
+    return send(res, 200, {
+      score: scoreFor({ answers: draft.answers }),
+      scope_note: SCOPE_NOTE,
+      general_recommendations: insight(GENERAL_RECOMMENDATIONS),
+    });
+  },
+
+  "POST /v1/quiz/saved-answers/claim": (req, res, body, phone) => {
+    const draft = drafts.get(body.resume_code);
+    const status = draftStatus(draft);
+    if (status === "gone") return fail(res, 404, "SAVED_ANSWERS_NOT_FOUND", "not found");
+    if (status === "retake") return fail(res, 409, "QUIZ_VERSION_INACTIVE", "the quiz has changed");
+    if (status === "unverified") {
+      return fail(res, 409, "SAVED_ANSWERS_EMAIL_UNVERIFIED", "the email is not verified");
+    }
+    const account = accountFor(phone);
+    if (account.answers !== null && body.replace !== true) {
+      return fail(res, 409, "QUIZ_ALREADY_TAKEN", "this account has taken the quiz");
+    }
+    let emailResult = "added";
+    if (account.person.email_verified) {
+      emailResult = "kept";
+    } else if (
+      [...accounts.values()].some((a) => a !== account && a.person.email === draft.email)
+    ) {
+      emailResult = "in_use";
+    } else {
+      account.person.email = draft.email;
+      account.person.email_verified = true;
+    }
+    account.answers = draft.answers;
+    draft.claimed = true;
+    console.log(`      ↳ "quiz completed" text and email would be sent`);
+    return send(res, 201, {
+      response_id: `qr_${randomBytes(4).toString("hex")}`,
+      score: config.pendingScore ? null : scoreFor(account),
+      scope_note: SCOPE_NOTE,
+      general_recommendations: insight(GENERAL_RECOMMENDATIONS),
+      email_result: emailResult,
+    });
+  },
+
   "GET /v1/me/score": (req, res, body, phone) => {
     const account = accountFor(phone);
     if (account.answers === null) {
@@ -412,9 +558,24 @@ const ANONYMOUS = new Set([
   "POST /v1/auth/otp/verify",
   "POST /v1/auth/refresh",
   "GET /v1/quiz",
+  "POST /v1/quiz/saved-answers",
+  "GET /v1/quiz/saved-answers/verify",
+  "POST /v1/quiz/saved-answers/resend",
+  "POST /v1/quiz/saved-answers/check",
+  "POST /v1/quiz/saved-answers/score",
 ]);
 
 createServer((req, res) => {
+  /* The browser calls this directly from the dev server's origin, as it calls the
+     real API, so it needs the same CORS answer the real one gives localhost. */
+  res.setHeader("Access-Control-Allow-Origin", req.headers.origin ?? "*");
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    return res.end();
+  }
   let raw = "";
   req.on("data", (chunk) => (raw += chunk));
   req.on("end", () => {
