@@ -15,6 +15,7 @@ import {
   STORAGE_BLOCKED_MESSAGE,
   writeSaved,
 } from "@/lib/saved-answers";
+import { noteRestart } from "@/lib/restart-notice";
 import { invalidateQuizDefinition, useQuizDefinition } from "@/lib/use-quiz-definition";
 import { ConsentCheckbox, Field, FIELD, FIELD_PL } from "./fields";
 import { ContactCard, Envelope } from "./icons";
@@ -138,8 +139,10 @@ function EmailFormScreen() {
       });
       if (!result.ok) {
         if (result.reason === "retake") {
-          /* The quiz changed while they answered it: fetch it again and ask again. */
+          /* The quiz changed while they answered it: fetch it again and ask again,
+             saying why on the quiz (QA F-10). */
           invalidateQuizDefinition();
+          noteRestart("updated");
           writeFunnel({ answers: {} });
           router.replace(STEP_PATHS["quiz-questions"]);
           return;

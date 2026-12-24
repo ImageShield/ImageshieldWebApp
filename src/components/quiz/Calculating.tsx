@@ -17,6 +17,7 @@ import {
   submitAnswers,
   type SubmitOutcome,
 } from "@/lib/quiz-submit";
+import { noteRestart } from "@/lib/restart-notice";
 import { savedAnswersInPlay } from "@/lib/saved-answers";
 
 type Outcome = SubmitOutcome | ClaimOutcome;
@@ -68,6 +69,18 @@ export function Calculating() {
   const pending = useRef<Promise<Outcome> | null>(null);
   /* Which write this screen is making, fixed when it starts: the retry repeats it. */
   const mode = useRef<"submit" | "claim">("submit");
+  /* Set by "Yes, use my new answers". A replace that then fails is retried AS a
+     replace: without this, "Try again" sent the plain claim, the API answered
+     QUIZ_ALREADY_TAKEN, and the visitor was asked the same question again (QA F-11). */
+  const replaceWanted = useRef(false);
+  /* The buttons' writes outlive no page: an answer after the visitor left moves no one. */
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   /* The same question for rendering: a definition that won't load stalls a submit but
      not a claim, which never needed it. */
   const claiming = useSyncExternalStore(subscribe, claimingSnapshot, notClaimingOnServer);
@@ -96,6 +109,8 @@ export function Calculating() {
          takes `signedIn`: the session survives this, so re-answering costs no second
          code. */
       if (outcome.reason === "retake") {
+        /* Flow b's claim says why on the quiz (QA F-10); flow a's submit is unchanged. */
+        if ("why" in outcome) noteRestart(outcome.why);
         return router.replace(STEP_PATHS["quiz-questions"]);
       }
       /* The API refused an under-18 answer. Not an error to retry - the same
@@ -120,6 +135,36 @@ export function Calculating() {
         new Promise((done) => setTimeout(done, MIN_HOLD_MS)),
       ]).then(([outcome]) => outcome),
     [],
+  );
+
+  /**
+   * Acts on the write `write` once. Several handlers can be waiting on the same
+   * promise - the effect re-attaches one on every pass, and the definition landing
+   * after a claim is one more pass - so the first live one to see it takes it (clears
+   * `pending`) and the rest find it taken. Before this, a claim that answered before
+   * the definition arrived navigated twice (QA F-11).
+   */
+  const follow = useCallback(
+    (write: Promise<Outcome>, isLive: () => boolean) => {
+      write.then((outcome) => {
+        if (!isLive() || pending.current !== write) return;
+        pending.current = null;
+        setReplacing(false);
+        setAskReplace(false);
+        apply(outcome);
+      });
+    },
+    [apply],
+  );
+
+  /** Starts a write from a button, superseding any write still waiting to be acted on. */
+  const retry = useCallback(
+    (replace: boolean) => {
+      const write = run(replace);
+      pending.current = write;
+      follow(write, () => mounted.current);
+    },
+    [follow, run],
   );
 
   /**
@@ -173,14 +218,12 @@ export function Calculating() {
       pending.current = run();
     }
 
-    pending.current?.then((outcome) => {
-      if (live) apply(outcome);
-    });
+    if (pending.current !== null) follow(pending.current, () => live);
 
     return () => {
       live = false;
     };
-  }, [apply, quiz, router, run]);
+  }, [follow, quiz, router, run]);
 
   /* A definition that will not load stalls this screen - the write cannot be made
      without a version to pin it to - so it is reported rather than spun on. Reuses the
@@ -205,12 +248,8 @@ export function Calculating() {
           aria-busy={replacing}
           onClick={() => {
             setReplacing(true);
-            pending.current = run(true);
-            pending.current.then((outcome) => {
-              setReplacing(false);
-              setAskReplace(false);
-              apply(outcome);
-            });
+            replaceWanted.current = true;
+            retry(true);
           }}
           className={`mt-8 flex h-14 w-full max-w-[317px] items-center justify-center rounded-full bg-brand text-lg font-semibold text-ink-inverse transition-colors hover:bg-cta ${
             replacing ? "shimmer" : ""
@@ -256,8 +295,8 @@ export function Calculating() {
                retry re-fetches it and the effect picks up from there; `started` is
                still false in that case, so it will. */
             if (quiz === null && !claiming) return reload();
-            pending.current = run();
-            pending.current.then(apply);
+            /* The same write that failed - a replace, if that is what they chose. */
+            retry(mode.current === "claim" && replaceWanted.current);
           }}
           className="mt-8 flex h-14 w-full max-w-[317px] items-center justify-center rounded-full bg-brand text-lg font-semibold text-ink-inverse transition-colors hover:bg-cta"
         >

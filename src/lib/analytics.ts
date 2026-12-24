@@ -257,19 +257,20 @@ function markSent(sent: Set<string>, key: string): void {
  *   theirs is kept, so nothing about them goes to Google either. That includes the
  *   age answer itself: it is checked after the store has it.
  */
-export function track(e: AnalyticsEvent): void {
-  if (typeof window === "undefined") return;
-  if (readConsent()?.analytics !== true) return;
+export function track(e: AnalyticsEvent): boolean {
+  if (typeof window === "undefined") return false;
+  if (readConsent()?.analytics !== true) return false;
   const dataLayer = (window as Window & { dataLayer?: unknown[] }).dataLayer;
-  if (!Array.isArray(dataLayer)) return;
-  if (saidUnder18()) return;
+  if (!Array.isArray(dataLayer)) return false;
+  if (saidUnder18()) return false;
 
   const payload = payloadOf(e);
-  if (!payload) return;
+  if (!payload) return false;
 
   const key = dedupeKey(e);
   const sent = readSent();
-  if (sent.has(key)) return;
+  /* Already pushed from this tab: on record, so the answer is still true. */
+  if (sent.has(key)) return true;
   markSent(sent, key);
   dataLayer.push(payload);
   /* And cleared again straight away. The reset at the start of the next quiz event
@@ -277,6 +278,7 @@ export function track(e: AnalyticsEvent): void {
      any other tag that read it - a page view on the navigation that follows, say. A
      push with no `event` changes the model and fires nothing. */
   dataLayer.push({ ...CLEARED });
+  return true;
 }
 
 /** The questions everyone is asked: gated ones are only asked after particular answers. */
@@ -420,11 +422,17 @@ export function trackScoreShown(): void {
 /**
  * One of the sign-up steps after the quiz - see the list at the top. Once per tab, like
  * the rest; the flow is read at the push.
+ *
+ * True when the step is on record - pushed now, or already from this tab - so a caller
+ * that counts it once per something wider than a tab (`email_verified` and
+ * `score_preview_shown` are once per saved code, QA F-14) knows whether to remember it.
+ * False when it was dropped: no consent, no container, under 18.
  */
-export function trackStep(event: StepEventName): void {
+export function trackStep(event: StepEventName): boolean {
   try {
-    track({ event });
+    return track({ event });
   } catch {
     // Dropped: a missing event is better than a screen that throws.
+    return false;
   }
 }

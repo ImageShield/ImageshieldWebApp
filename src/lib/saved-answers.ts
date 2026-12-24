@@ -29,6 +29,7 @@ import { ApiFailure, call, callAsUser } from "./api-client";
 import { currentFlow } from "./flow";
 import { submitEmailForm } from "./hubspot-form";
 import type { QuizAnswers } from "./quiz";
+import type { RestartReason } from "./restart-notice";
 import type { ScoreEnvelope } from "./score";
 
 const KEY = "imageshield.saved-answers.v1";
@@ -41,6 +42,10 @@ export type SavedAnswers = {
   email: string;
   /** Set once this browser has sent HubSpot the name and email (first `ready`). */
   hubspotSent?: boolean;
+  /** Set once `email_verified` is on record for this code, from any tab (QA F-14). */
+  verifiedCounted?: boolean;
+  /** Set once `score_preview_shown` is on record for this code, from any tab (QA F-14). */
+  previewCounted?: boolean;
 };
 
 const isSaved = (value: unknown): value is SavedAnswers => {
@@ -110,7 +115,7 @@ export function canKeepSaved(): boolean {
 export const STORAGE_BLOCKED_MESSAGE =
   "Your browser isn't letting this site save your progress, which this step needs. Allow cookies and site data for this site, then try again.";
 
-/** Forgets the code, the name, the email and the HubSpot mark together. */
+/** Forgets the code, the name, the email and the HubSpot and analytics marks together. */
 export function dropSaved(): void {
   try {
     window.localStorage.removeItem(KEY);
@@ -119,10 +124,24 @@ export function dropSaved(): void {
   }
 }
 
-export function markHubspotSent(): void {
+type Marks = Pick<SavedAnswers, "hubspotSent" | "verifiedCounted" | "previewCounted">;
+
+/**
+ * Notes something done for `code` beside it - but only if this device still holds that
+ * code. A send that answers after the answers were saved again under a new code must
+ * not mark the new one as done.
+ */
+function markOnCode(code: string, marks: Marks): void {
   const saved = readSaved();
-  if (saved !== null) writeSaved({ ...saved, hubspotSent: true });
+  if (saved !== null && saved.code === code) writeSaved({ ...saved, ...marks });
 }
+
+/* Read again rather than trusting the caller's copy: another tab may have counted it
+   since that copy was read. */
+const alreadyCounted = (code: string, mark: "verifiedCounted" | "previewCounted"): boolean => {
+  const saved = readSaved();
+  return saved !== null && saved.code === code && saved[mark] === true;
+};
 
 /**
  * The saved answers flow b is working with, or null - including when this browser is in
@@ -136,20 +155,34 @@ let hubspotInFlight: Promise<void> | null = null;
 
 /**
  * Everything that happens the first time this browser sees `ready` for a code: the
- * `email_verified` step for analytics (once per tab), and the HubSpot form send (once
- * per code, remembered beside it). Safe to call from every screen that sees `ready`;
- * concurrent calls share one send. Never blocks a screen: nothing awaits it.
+ * `email_verified` step for analytics and the HubSpot form send, each once per code and
+ * remembered beside it, so a second tab doesn't repeat them (QA F-14). Safe to call from
+ * every screen that sees `ready`; concurrent calls share one send. Never blocks a
+ * screen: nothing awaits it.
+ *
+ * The step is remembered only once it is actually on record: a tab without analytics
+ * consent leaves it for a tab that has it.
  */
 export function noteEmailVerified(saved: SavedAnswers): void {
-  trackStep("email_verified");
+  const { code } = saved;
+  if (!alreadyCounted(code, "verifiedCounted") && trackStep("email_verified")) {
+    markOnCode(code, { verifiedCounted: true });
+  }
   if (saved.hubspotSent || hubspotInFlight !== null) return;
   hubspotInFlight = submitEmailForm({ firstName: saved.firstName, email: saved.email })
     .then((sent) => {
-      if (sent) markHubspotSent();
+      if (sent) markOnCode(code, { hubspotSent: true });
     })
     .finally(() => {
       hubspotInFlight = null;
     });
+}
+
+/** `score_preview_shown` for this code, once across tabs - as `email_verified` above. */
+export function notePreviewShown(code: string): void {
+  if (!alreadyCounted(code, "previewCounted") && trackStep("score_preview_shown")) {
+    markOnCode(code, { previewCounted: true });
+  }
 }
 
 /* ── Shared failure handling ─────────────────────────────────────────────── */
@@ -334,14 +367,15 @@ export type ClaimResult =
        * already-taken  they took the quiz before on this number: ask whether to replace
        * done           the answers were already claimed and the account has a score
        *                (a double click, a second tab) - show it
-       * retake         the code is gone or the quiz moved: start the quiz
        * unverified     should not happen after `ready`: back to "Check your email"
        * signed-out     the session could not be refreshed
        * failed         anything else; try again
        */
-      reason: "already-taken" | "done" | "retake" | "unverified" | "signed-out" | "failed";
+      reason: "already-taken" | "done" | "unverified" | "signed-out" | "failed";
       error: string;
-    };
+    }
+  /** The code is gone or the quiz moved: start the quiz, saying which (QA F-10). */
+  | { ok: false; reason: "retake"; why: RestartReason; error: string };
 
 type ClaimResponse = ScoreEnvelope & { response_id?: string; email_result?: unknown };
 
@@ -379,13 +413,14 @@ export async function claimSaved(code: string, replace = false): Promise<ClaimRe
       return {
         ok: false,
         reason: "retake",
+        why: "updated",
         error: "The quiz has been updated. Please answer it again.",
       };
     }
     if (error.code === "SAVED_ANSWERS_NOT_FOUND" || error.status === 404) {
       return (await accountHasScore())
         ? { ok: false, reason: "done", error: "" }
-        : { ok: false, reason: "retake", error: "" };
+        : { ok: false, reason: "retake", why: "expired", error: "" };
     }
     return { ok: false, reason: "failed", error: "We couldn't save your answers. Please try again." };
   }

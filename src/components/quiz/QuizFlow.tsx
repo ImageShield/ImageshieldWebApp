@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check } from "@/components/landing/icons";
 import { trackAnswer, trackComplete, trackStart } from "@/lib/analytics";
 import { hasSession } from "@/lib/browser-session";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/funnel-state";
 import { leaveForNotEligible, markUnder18 } from "@/lib/not-eligible";
 import { askedQuestions, declaresMinor, type QuizDefinition } from "@/lib/quiz";
+import { consumeRestartNotice } from "@/lib/restart-notice";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
 import { QuizProgress } from "./QuizProgress";
 import { QuizSkeleton } from "./QuizSkeleton";
@@ -51,6 +52,26 @@ export function QuizFlow() {
   useEffect(() => {
     if (liveVersion !== undefined) syncQuizVersion(liveVersion);
   }, [liveVersion]);
+
+  /* Why flow b sent the visitor back here, if it did (QA F-10). Taken once and held:
+     React runs this effect twice in development, and the second pass would otherwise
+     find nothing left. Set after the commit, never during render - the server render
+     has no notice, and a first paint that differed would not hydrate. */
+  const [restartNotice, setRestartNotice] = useState<string | null>(null);
+  const restartTaken = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    restartTaken.current ??= consumeRestartNotice();
+    const said = restartTaken.current;
+    if (said !== null) {
+      Promise.resolve().then(() => {
+        if (live) setRestartNotice(said);
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (status === "loading") {
     /* Deliberately not a spinner, and for the same reason it is not blank: this
@@ -200,6 +221,15 @@ export function QuizFlow() {
       </div>
 
       <div className="mx-auto w-full max-w-[600px] px-5 pb-24">
+        {/* Only beside the first question: by the second it has done its job. */}
+        {restartNotice !== null && step === 1 ? (
+          <p
+            role="status"
+            className="mt-6 rounded-2xl bg-surface px-4 py-3 text-[14px] leading-[21px] text-ink-soft"
+          >
+            {restartNotice}
+          </p>
+        ) : null}
         <p className="mt-10 text-[15px] leading-4 font-bold tracking-[4px] text-ink-muted uppercase lg:mt-[70px]">
           Likeness Health Quiz ({step}/{asked.length})
         </p>

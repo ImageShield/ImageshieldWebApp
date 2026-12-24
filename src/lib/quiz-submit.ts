@@ -5,6 +5,7 @@ import { callAsUser, ApiFailure } from "./api-client";
 import { hasSession } from "./browser-session";
 import { declaresMinor, validateAnswers } from "./quiz";
 import type { ScoreEnvelope } from "./score";
+import type { RestartReason } from "./restart-notice";
 import { claimSaved, dropSaved, readSaved, setEmailNotice } from "./saved-answers";
 
 /**
@@ -129,9 +130,11 @@ export type ClaimOutcome =
   | {
       ok: false;
       /** already-taken: ask before replacing. unverified: back to "Check your email". */
-      reason: "already-taken" | "unverified" | "signed-out" | "retake" | "failed";
+      reason: "already-taken" | "unverified" | "signed-out" | "failed";
       error: string;
-    };
+    }
+  /** Back to the quiz, and why - which the quiz says once (QA F-10). */
+  | { ok: false; reason: "retake"; why: RestartReason; error: string };
 
 /**
  * Flow b's stand-in for `submitAnswers`: after the code, the saved answers become this
@@ -147,7 +150,7 @@ export type ClaimOutcome =
 export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> {
   const saved = readSaved();
   if (saved === null) {
-    return { ok: false, reason: "retake", error: "" };
+    return { ok: false, reason: "retake", why: "expired", error: "" };
   }
   if (!hasSession()) {
     return { ok: false, reason: "signed-out", error: "Your session expired. Start again." };
@@ -169,7 +172,7 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
   if (result.reason === "retake") {
     finishSaved();
     writeFunnel({ answers: {} });
-    return { ok: false, reason: "retake", error: result.error };
+    return { ok: false, reason: "retake", why: result.why, error: result.error };
   }
   return { ok: false, reason: result.reason, error: result.error };
 }

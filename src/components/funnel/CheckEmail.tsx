@@ -15,6 +15,7 @@ import {
   type SavedAnswers,
   type SavedStatus,
 } from "@/lib/saved-answers";
+import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { FlowBOnly } from "./FlowBOnly";
 
@@ -59,12 +60,16 @@ function CheckEmailScreen() {
      a second time. */
   const done = useRef(false);
 
+  /* Back to question 1. `why` is what the quiz will say (QA F-10): null when the
+     visitor pressed "Start again" themselves, who need no explaining to. A changed
+     quiz is fetched again; gone answers need nothing fetched. */
   const startAgain = useCallback(
-    (refetchQuiz: boolean) => {
+    (why: RestartReason | null) => {
       done.current = true;
       dropSaved();
       writeFunnel({ answers: {}, savedDetails: undefined });
-      if (refetchQuiz) invalidateQuizDefinition();
+      if (why === "updated") invalidateQuizDefinition();
+      if (why !== null) noteRestart(why);
       router.replace(STEP_PATHS["quiz-questions"]);
     },
     [router],
@@ -79,8 +84,8 @@ function CheckEmailScreen() {
         router.replace(FLOW_B_PATHS.preview);
         return;
       }
-      if (status === "retake") return startAgain(true);
-      if (status === "gone") return startAgain(false);
+      if (status === "retake") return startAgain("updated");
+      if (status === "gone") return startAgain("expired");
     },
     [router, startAgain],
   );
@@ -97,7 +102,7 @@ function CheckEmailScreen() {
 
   const check = useCallback(async () => {
     const current = readSaved();
-    if (current === null) return startAgain(false);
+    if (current === null) return startAgain("expired");
     const result = await checkSaved(current.code);
     if (!mounted.current) return;
     /* A failure to ask is not an answer: keep waiting, the next tick asks again. */
@@ -192,7 +197,7 @@ function CheckEmailScreen() {
 
   async function resend() {
     const current = readSaved();
-    if (current === null) return startAgain(false);
+    if (current === null) return startAgain("expired");
     if (cooldown > 0 || resending) return;
     setResending(true);
     setError(null);
@@ -219,7 +224,7 @@ function CheckEmailScreen() {
     setError(null);
     try {
       const current = readSaved();
-      if (current === null) return startAgain(false);
+      if (current === null) return startAgain("expired");
       const result = await checkSaved(current.code);
       if (!mounted.current) return;
       if (!result.ok) {
@@ -317,7 +322,7 @@ function CheckEmailScreen() {
         ) : (
           <button
             type="button"
-            onClick={() => startAgain(false)}
+            onClick={() => startAgain(null)}
             className="text-brand transition-colors hover:opacity-70"
           >
             Start again

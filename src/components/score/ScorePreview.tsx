@@ -5,16 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { PhoneStepForm } from "@/components/funnel/PhoneStepForm";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { ShieldMark } from "@/components/ShieldMark";
-import { trackStep } from "@/lib/analytics";
 import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
 import { writeFunnel } from "@/lib/funnel-state";
 import {
   dropSaved,
   fetchPreview,
   noteEmailVerified,
+  notePreviewShown,
   readSaved,
 } from "@/lib/saved-answers";
 import { bandLabel, riskLevelOf, type RiskLevel, type Score } from "@/lib/score";
+import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { ScoreGauge } from "./ScoreGauge";
 import { ScoreScale } from "./ScoreScale";
@@ -29,7 +30,8 @@ const RISK_WORD: Record<RiskLevel, string> = {
 type State =
   | { kind: "loading" }
   | { kind: "failed" }
-  | { kind: "ready"; score: Score; firstName: string };
+  /* `code` is held for the once-per-code preview event, never rendered. */
+  | { kind: "ready"; score: Score; firstName: string; code: string };
 
 /**
  * Flow b's score, before sign-up: the number and its band, and under it the shape of
@@ -58,11 +60,14 @@ function ScorePreviewScreen() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
+  /* Back to question 1, and the quiz says why (QA F-10): a changed quiz is fetched
+     again; gone answers need nothing fetched. */
   const startAgain = useCallback(
-    (refetchQuiz: boolean) => {
+    (why: RestartReason) => {
       dropSaved();
       writeFunnel({ answers: {}, savedDetails: undefined });
-      if (refetchQuiz) invalidateQuizDefinition();
+      if (why === "updated") invalidateQuizDefinition();
+      noteRestart(why);
       router.replace(STEP_PATHS["quiz-questions"]);
     },
     [router],
@@ -85,12 +90,17 @@ function ScorePreviewScreen() {
         /* Seeing a score means the email is verified - the first screen to know it
            may be this one (a return visit straight here). */
         noteEmailVerified(saved);
-        setState({ kind: "ready", score: result.envelope.score, firstName: saved.firstName });
+        setState({
+          kind: "ready",
+          score: result.envelope.score,
+          firstName: saved.firstName,
+          code: saved.code,
+        });
         return;
       }
       if (result.reason === "unverified") return router.replace(FLOW_B_PATHS.checkEmail);
-      if (result.reason === "retake") return startAgain(true);
-      if (result.reason === "gone") return startAgain(false);
+      if (result.reason === "retake") return startAgain("updated");
+      if (result.reason === "gone") return startAgain("expired");
       setState({ kind: "failed" });
     });
     return () => {
@@ -98,10 +108,12 @@ function ScorePreviewScreen() {
     };
   }, [router, startAgain, attempt]);
 
-  const shown = state.kind === "ready";
+  /* Once per code, not per tab: the preview opened again in another tab is the same
+     step (QA F-14). */
+  const shownFor = state.kind === "ready" ? state.code : null;
   useEffect(() => {
-    if (shown) trackStep("score_preview_shown");
-  }, [shown]);
+    if (shownFor !== null) notePreviewShown(shownFor);
+  }, [shownFor]);
 
   if (state.kind !== "ready") {
     return (
