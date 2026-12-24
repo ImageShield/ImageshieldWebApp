@@ -1,0 +1,28 @@
+{
+ "results": [
+  {
+   "id": "CR1.1",
+   "name": "flow a browser + unknown token (404): expired, still flow a",
+   "pass": true,
+   "detail": "flow=a"
+  },
+  {
+   "id": "CR1.2",
+   "name": "flow a browser + mangled token (400): expired, still flow a",
+   "pass": true,
+   "detail": "flow=a"
+  },
+  {
+   "id": "CR1.3",
+   "name": "the token's first use still continues to /preview, in flow b",
+   "pass": true,
+   "detail": "http://localhost:3300/preview"
+  },
+  {
+   "id": "CR1.4",
+   "name": "the same token, used, on a flow a browser: expired, still flow a",
+   "pass": true,
+   "detail": "flow=a"
+  }
+ ]
+}

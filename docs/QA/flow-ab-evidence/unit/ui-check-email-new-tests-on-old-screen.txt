@@ -1,0 +1,11 @@
+     × says where the link went, with Change email right beside the address 9ms
+     × lists what to do in three steps, in the email's own words, and where else to look 21ms
+     × offers the right webmail for sam@outlook.com, in a new tab that says so 10ms
+     × offers the right webmail for sam@yahoo.com, in a new tab that says so 9ms
+     × offers the right webmail for sam@icloud.com, in a new tab that says so 11ms
+     × offers the right webmail for Sam@GoogleMail.com, in a new tab that says so 15ms
+     × shows it is waiting, and after 30 minutes says it stopped, keeping the mail button 40ms
+     × shows Sending… while a resend is on its way, then that it was sent 29ms
+     × puts Start again where Change email was, beside the address 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  9 failed | 16 passed (25)

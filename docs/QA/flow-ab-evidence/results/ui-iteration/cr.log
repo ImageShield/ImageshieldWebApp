@@ -1,0 +1,4 @@
+PASS CR1.1 flow a browser + unknown token (404): expired, still flow a — flow=a
+PASS CR1.2 flow a browser + mangled token (400): expired, still flow a — flow=a
+PASS CR1.3 the token's first use still continues to /preview, in flow b — http://localhost:3300/preview
+PASS CR1.4 the same token, used, on a flow a browser: expired, still flow a — flow=a

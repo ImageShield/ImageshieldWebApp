@@ -11,7 +11,7 @@ export default function CheckEmailPage() {
   return (
     <FunnelShell
       title="Check your email"
-      subtitle="Open the link we sent you to see your Likeness Health Score."
+      subtitle="Verify your email address to see your Likeness Health Score. It only takes a moment."
     >
       <CheckEmail />
     </FunnelShell>

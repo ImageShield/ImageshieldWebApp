@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { writeFunnel } from "@/lib/funnel-state";
+import { readFunnel, writeFunnel } from "@/lib/funnel-state";
 import { writeSaved } from "@/lib/saved-answers";
 import { OtpForm } from "./OtpForm";
 
@@ -114,6 +114,36 @@ describe("OtpForm", () => {
 
       await waitFor(() => expect(push).toHaveBeenCalledWith("/calculating"));
       expect(mockVerifyOtp).toHaveBeenCalledWith("ch_123", "123456", { firstName: "Sam", ageConfirmed: true });
+    });
+
+    /* QA CR-4: the first name must be on the profile before the claim (contract §6).
+       A write that failed at the verify is noted, for /calculating to make first. */
+    it.each([
+      [false, true],
+      [true, false],
+    ])("flow b notes a profile write still to make (written: %s)", async (profileSaved, pending) => {
+      window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
+      writeSaved({ code: "rc", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "s@x.co" });
+      writeFunnel({ phone: "+15551230000", answers: {}, challengeId: "ch_123", contact: { firstName: "Sam", ageConfirmed: true }, profilePending: undefined });
+      mockVerifyOtp.mockResolvedValue({ ok: true, quizAlreadyTaken: false, profileSaved });
+      render(<OtpForm />);
+
+      enterCode();
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/calculating"));
+      expect(readFunnel().profilePending === true).toBe(pending);
+    });
+
+    it("flow a notes nothing: its write is unchanged", async () => {
+      writeFunnel({ phone: "+15551230000", answers: { age: "18-24" }, challengeId: "ch_123", profilePending: undefined });
+      mockVerifyOtp.mockResolvedValue({ ok: true, quizAlreadyTaken: false, profileSaved: false });
+      render(<OtpForm />);
+
+      enterCode();
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/calculating"));
+      expect(readFunnel().profilePending).toBeUndefined();
     });
 
     it("points flow b's 'different number' back at the score screen", async () => {

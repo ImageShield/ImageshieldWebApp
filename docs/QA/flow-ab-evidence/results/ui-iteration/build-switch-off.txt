@@ -1,0 +1,23 @@
+✓ Compiled successfully in 423ms
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /api/handoff/qr
+├ ƒ /api/share/score-card
+├ ƒ /api/share/score-token
+├ ○ /calculating
+├ ○ /check-email
+├ ○ /continue
+├ ○ /details
+├ ○ /email
+├ ƒ /get-app
+├ ○ /icon.svg
+├ ○ /not-eligible
+├ ○ /otp
+├ ○ /preview
+├ ○ /quiz
+├ ○ /quiz/questions
+├ ○ /robots.txt
+└ ○ /score
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

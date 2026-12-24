@@ -142,11 +142,16 @@ export function OtpForm() {
         }
 
         trackStep("code_verified");
+        const claiming = savedAnswersInPlay() !== null;
+        /* Flow b's claim needs the first name on the profile first (contract §6.1). A
+           write that failed here is made again by `/calculating` before it claims
+           (QA CR-4). Flow a carries on as before. */
+        if (claiming) writeFunnel({ profilePending: !result.profileSaved });
         /* Flow b always goes on to `/calculating`, which claims the saved answers -
            including for an account that took the quiz before, which the claim asks
            about rather than this screen deciding. */
         router.push(
-          savedAnswersInPlay() !== null
+          claiming
             ? STEP_PATHS.calculating
             : result.quizAlreadyTaken === true
               ? STEP_PATHS.score

@@ -138,6 +138,101 @@ describe("/continue (contract §7)", () => {
   });
 });
 
+/*
+ * QA CR-1: a browser is moved into flow b only for a link the API accepts. Before the
+ * fix it was moved before the token was sent, so a flow a browser that opened a used,
+ * old or mangled link stayed in flow b for the rest of the test.
+ */
+describe("/continue and the browser's flow (QA CR-1)", () => {
+  const FLOW = "imageshield.flow.v1";
+
+  it.each([
+    ["404", { status: 404, body: { error: "SAVED_ANSWERS_NOT_FOUND", message: "x" } }],
+    ["400", { status: 400, body: { error: "VALIDATION_FAILED", message: "continue_token: malformed" } }],
+  ])("leaves a flow a browser in flow a when the link is refused (%s)", async (_, reply) => {
+    window.localStorage.setItem(FLOW, "a");
+    routes({ "POST /v1/quiz/saved-answers/continue": reply });
+    render(<ContinueLink />);
+    expect(await screen.findByText("This link has expired", undefined, settled)).toBeTruthy();
+    expect(window.localStorage.getItem(FLOW)).toBe("a");
+  });
+
+  it("leaves a flow a browser in flow a when the route can't be reached", async () => {
+    window.localStorage.setItem(FLOW, "a");
+    routes({ "POST /v1/quiz/saved-answers/continue": { status: 500, body: { error: "INTERNAL", message: "" } } });
+    render(<ContinueLink />);
+    expect(await screen.findByRole("button", { name: "Try again" }, settled)).toBeTruthy();
+    expect(window.localStorage.getItem(FLOW)).toBe("a");
+  });
+
+  it("stores no flow for a browser with none when the link is refused", async () => {
+    routes({ "POST /v1/quiz/saved-answers/continue": { status: 404, body: { error: "SAVED_ANSWERS_NOT_FOUND", message: "x" } } });
+    render(<ContinueLink />);
+    expect(await screen.findByText("This link has expired", undefined, settled)).toBeTruthy();
+    expect(window.localStorage.getItem(FLOW)).toBeNull();
+  });
+
+  it("spends no token when the browser can't keep anything: nothing is sent", async () => {
+    window.localStorage.setItem(FLOW, "a");
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("refused", "SecurityError");
+    });
+    try {
+      routes({});
+      render(<ContinueLink />);
+      expect(await screen.findByRole("alert", undefined, settled)).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(window.localStorage.getItem(FLOW)).toBe("a");
+  });
+});
+
+/*
+ * QA CR-2: once the API has accepted the token it is spent. If storage then refuses the
+ * code, "Try again" stores the code it already has - it does not send the token again,
+ * which could only answer 404 and end on "This link has expired".
+ */
+describe("/continue when storage refuses the code after the token was spent (QA CR-2)", () => {
+  it("'Try again' keeps the code it was given and never re-sends the token", async () => {
+    window.localStorage.setItem("imageshield.flow.v1", "a");
+    const real = Storage.prototype.setItem;
+    let refuse = true;
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (refuse && key === "imageshield.saved-answers.v1") {
+        refuse = false;
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      return real.call(this, key, value);
+    });
+    try {
+      routes({
+        "POST /v1/quiz/saved-answers/continue": OK,
+        "POST /v1/quiz/saved-answers/check": { status: 200, body: { status: "ready" } },
+      });
+      render(<ContinueLink />);
+      expect(await screen.findByRole("alert", undefined, settled)).toBeTruthy();
+      /* Nothing half-done: no code kept, and the browser's flow unchanged. */
+      expect(readSaved()).toBeNull();
+      expect(window.localStorage.getItem("imageshield.flow.v1")).toBe("a");
+
+      screen.getByRole("button", { name: "Try again" }).click();
+
+      await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/preview"), settled);
+      expect(calls().filter((path) => path.endsWith("/continue"))).toHaveLength(1);
+      expect(readSaved()?.code).toBe("rc-new");
+      expect(window.localStorage.getItem("imageshield.flow.v1")).toBe("b");
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+});
+
 describe("a continued code and HubSpot", () => {
   it("sends HubSpot no form for a code that came without a name and email", () => {
     noteEmailVerified({ code: "rc-new", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "", email: "" });

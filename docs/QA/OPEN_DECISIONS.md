@@ -24,6 +24,10 @@ Findings IDs (F-nn) refer to the [QA report](FLOW_AB_QA_REPORT.md), section 8.
 | D-10 | Overwriting an existing account's first name | Owner | Staging | Open |
 | D-11 | `/continue` in a build with the switch off | Owner | Production | Open |
 | D-12 | When to clear the code after the claim (contract §6.4) | Backend + owner | Staging | Open |
+| D-13 | Lawful basis for marketing's "come back" emails (contract §7) | Owner + privacy + marketing | Staging | Open (from the compliance review) |
+| D-14 | Analytics for visitors who continue on a second device | Owner + analytics | Production | Open (from the compliance review) |
+| D-15 | Inbox button for addresses on custom domains | Owner + backend | — | Open |
+| D-16 | Browsers without localStorage are always flow A: exclude them from the analysis? | Owner + analytics | Production | Open |
 
 ## D-1. SMS consent persistence (F-04, Medium)
 
@@ -92,6 +96,8 @@ The contract makes both names optional. Since `a66d022` neither is required; a b
 | `/email`, when the browser refuses storage | "Your browser isn't letting this site save your progress, which this step needs. Allow cookies and site data for this site, then try again." | `85308c6` (F-06) |
 | Quiz, after flow B finds the saved answers gone | "Your saved answers are no longer available. Please take the quiz again." | `e28baea` (F-10) |
 | Quiz, after flow B finds the quiz changed | "The quiz has been updated. Please answer it again." (the existing retake text, now also shown on the quiz) | `e28baea` (F-10) |
+| `/calculating`, flow B, when the first-name write before the claim fails again | "We couldn't save your details. Please try again." | CR-4 fix |
+| `/check-email` (stakeholder round) | Subtitle "Verify your email address to see your Likeness Health Score. It only takes a moment."; steps "It's called 'Verify your email address for ImageShield'." and "Select 'Verify my email address' in the email."; "Can't find it? Check your spam or junk folder, or send it again below."; "We've stopped checking by ourselves. Opened the link? Let us know."; screen-reader note "Opens in a new tab" | UI iteration |
 | `/continue` | Heading "Welcome back", "Taking you back to your Likeness Health Score.", "Opening your score…", "Take the quiz to see your Likeness Health Score.", "We couldn't open your link just now. Check your connection and try again." ("This link has expired" and "Take the quiz" come from the contract) | `a66d022` |
 
 Every other flow B screen text was written with the feature in `c5d3e5c`, and should also get a product read before staging.
@@ -126,6 +132,29 @@ A switch-on build splits **every** visitor 50/50, so it shouldn't go on the shar
 **Today:** cleared once the claim has settled for good (a score, "already done", "keep my earlier answers", or a restart). Kept after `QUIZ_ALREADY_TAKEN` (the replace needs it), after an expired session (the retried claim needs it), after "unverified", and after a failure that can be retried.
 
 **Needed:** the backend team to confirm this is the intent; question 5 in the integration plan.
+
+## D-13. Lawful basis for marketing's "come back" emails
+
+Contract §7 has marketing email people who saved answers but didn't finish. Flow B collects no marketing-email consent (the contract has no field for one). Privacy needs to confirm the basis before the workflow runs. See [FLOW_B_CONTRACT_COMPLIANCE_REVIEW.md](FLOW_B_CONTRACT_COMPLIANCE_REVIEW.md) section 9.3.
+
+## D-14. Analytics for continued visitors
+
+A continue on a second device fires `email_verified` and `score_preview_shown` again, under a new code and a new client. Should those arrivals be marked or excluded? See the compliance review, section 9.3.
+
+## D-15. Inbox button for addresses on custom domains
+
+**Today:** Gmail, Outlook, Yahoo Mail and iCloud Mail buttons, picked by the part after `@`, as contract §2 specifies. Other addresses get numbered steps and no button. No web link opens "whatever mail this person uses": `mailto:` opens a new message instead.
+
+**Options:**
+1. Keep this.
+2. Show the four webmail links in a small row for unknown domains (many custom domains run on Google Workspace or Microsoft 365). This departs from the contract's table.
+3. Pick by the domain's mail servers. Needs a new backend endpoint.
+
+See [FLOW_B_UI_HUBSPOT_ITERATION.md](FLOW_B_UI_HUBSPOT_ITERATION.md) section 4.
+
+## D-16. Browsers without localStorage are always flow A
+
+Flow B needs storage for its resume code (F-06), so `currentFlow()` returns A for a browser that refuses localStorage. Among eligible browsers the split is 50/50. Flow A's numbers also include these always-A browsers, and nothing marks them today. Decide whether the analysis excludes them.
 
 ## Not decisions: known technical items left open
 

@@ -1,0 +1,48 @@
+PASS BC.1 preview shows the score 62 and the first name —  / Your Likeness Health Score® /  / Pia, your risk of likeness abuse is Moderate. / 62 / 0
+PASS BC.2 preview shows the band
+PASS BC.3 fixture risk factor / recommendation text NOT in the DOM — none
+PASS BC.4 score API called once on load (StrictMode-safe) — 1 calls
+PASS BC.5 no answer text from the quiz in the DOM
+PASS BC.6 resume code not in DOM
+PASS BD.1 phone form has data-hs-do-not-collect
+PASS BD.2 phone form has no HubSpot hidden phone field
+PASS BC.7 refresh keeps the preview
+PASS BC.8 refresh does not re-fire score_preview_shown (same tab)
+PASS BD.3 disabled without consents
+PASS BD.4 enabled with the SMS consent alone (18+ not asked again)
+PASS BD.5 no 18+ box on the phone step (it moved to /email, contract §1)
+PASS BD.6 promotional SMS opt-in optional
+PASS BD.7 invalid phone number rejected with a message — Enter your number with its country code|
+PASS BD.8 OTP send 429 shows a message, stays — X.|
+PASS BD.9 OTP request carries only the phone (phone_e164) — {"phone_e164":"+12025536XXXX"}
+NOTE BD.10 SMS consents (incl. promo ticked) recorded anywhere? — not sent to the API; form excluded from HubSpot → no record
+PASS BD.11 wrong OTP: error, stays
+PASS BD.12 resend cooldown shown — Resend code in 29s
+PASS BD.13 'Use a different number' goes back to /preview in flow b — /preview
+PASS BE.1 claim → /score with 62
+PASS BE.2 401 on claim → token refresh → retried once — claims=2 refresh=1
+PASS BE.3 claim has bearer auth and code only in the body — {"resume_code":"<code>"}
+PASS BE.4 profile PATCH writes first_name only (no last_name/email) — {"first_name":"Pia","date_of_birth":"2005-01-01"}
+PASS BE.5 flow b does not POST /v1/me/email or /v1/quiz/responses
+PASS BE.6 resume code cleared after successful claim
+PASS BE.7 cookies rejected in this run: no analytics events pushed at all (consent respected) — none
+PASS BE.8 no resume code / email / phone in any dataLayer entry
+PASS BE.9 refresh after claim keeps the score
+PASS BE.10 Back from /score does not re-post answers — url=http://localhost:3300/score responses+0 claims+0
+PASS BE.11 spent (claimed) code: /preview handles 'gone' — http://localhost:3300/quiz/questions
+PASS BC.9 invalid code on /preview: dropped, sent back to the quiz — http://localhost:3300/quiz/questions
+PASS BC.10 expired code (client expiry): dropped, no API call with it — http://localhost:3300/quiz/questions
+PASS BC.11 unverified code on /preview → /check-email — http://localhost:3300/check-email
+NOTE BC.12/email direct /email with no state — http://localhost:3300/quiz/questions
+NOTE BC.12/check-email direct /check-email with no state — http://localhost:3300/quiz/questions
+NOTE BC.12/preview direct /preview with no state — http://localhost:3300/quiz/questions
+PASS BE.keep.1 existing completed account: replace prompt shown — http://localhost:3300/calculating
+PASS BE.keep.2 decline → /score with earlier answers, no replace claim
+NOTE BE.keep.3 decline: resume code cleared? — cleared
+PASS BE.keep.4 Back from /score after declining does NOT post the new answers — url=http://localhost:3300/score POST /v1/quiz/responses +0
+PASS BE.replace.1 existing completed account: replace prompt shown — http://localhost:3300/calculating
+PASS BE.replace.2 replace failure: error shown, code kept — We couldn't finish scoring your quiz | We couldn't save your answers. Please try again. Your answers are still here and your number is verified - nothing needs re-sending. | Try again
+PASS BE.replace.3 after a failed replace, 'Try again' retries the replace (not re-asks) — http://localhost:3300/score
+PASS BE.replace.4 replace → /score, code cleared
+PASS BE.inuse.1 first account gets the email
+PASS BE.inuse.2 second account: 'email in use' notice shown — This email is already on another ImageShield account. Your answers are saved to this one.

@@ -133,7 +133,17 @@ export async function startOtp(contact: Pick<Contact, "phone">): Promise<OtpStar
 /* ── OTP verify ────────────────────────────────────────────────────────────── */
 
 export type OtpVerifyResult =
-  | { ok: true; quizAlreadyTaken: boolean }
+  | {
+      ok: true;
+      quizAlreadyTaken: boolean;
+      /**
+       * Whether the profile write after the code landed (or there was nothing to write).
+       * Flow b must have the first name on the profile before its claim, so a false here
+       * is made good before claiming (`retryProfileWrite`, QA CR-4). Flow a carries on
+       * as it always has.
+       */
+      profileSaved: boolean;
+    }
   | { ok: false; error: string; status: number; blocked?: boolean };
 
 /**
@@ -196,13 +206,14 @@ export async function verifyOtp(
   }
 
   // Save lead data (name, email, DOB placeholder)
-  await saveLead(contact, me);
+  const { profileSaved } = await saveLead(contact, me);
 
   return {
     ok: true,
     quizAlreadyTaken:
       me !== null &&
       (me.onboarding.quiz_completed === true || storedScoreOf(me)),
+    profileSaved,
   };
 }
 
@@ -248,23 +259,50 @@ export async function resendOtp(phone: string): Promise<OtpResendResult> {
 
 /* ── Lead save ─────────────────────────────────────────────────────────────── */
 
-async function saveLead(contact: LeadContact, me: Me | null): Promise<boolean> {
+/**
+ * How a profile write went. `signed-out`: the session could not be renewed. `failed`:
+ * worth another try (no answer, a 5xx, 408 or 429). `rejected`: any other 4xx, a refusal
+ * that sending the same write again won't change.
+ */
+export type ProfileWrite = "saved" | "signed-out" | "failed" | "rejected";
+
+/** 4xx answers that may go through when tried again; every other 4xx is final. */
+const RETRYABLE_4XX = new Set([408, 429]);
+
+/**
+ * The profile write after the code. Built from what is present. Flow b sends the first
+ * name (it has to land BEFORE the claim, which starts the HubSpot sync that would
+ * otherwise blank it) and no last name or email; a blank first name, which flow b
+ * allows, is not written at all. Nothing to write counts as saved.
+ */
+async function writeProfile(contact: LeadContact, me: Me | null): Promise<ProfileWrite> {
   const dobKnownMissing = me?.person ? !me.person.date_of_birth : false;
   const needsDob = contact.ageConfirmed && dobKnownMissing;
 
-  /* Built from what is present. Flow b sends the first name (it has to land BEFORE the
-     claim, which starts the HubSpot sync that would otherwise blank it) and no last
-     name or email; a blank first name, which flow b allows, is not written at all. */
   const profile: Record<string, string> = {};
   if (contact.firstName.trim() !== "") profile.first_name = contact.firstName;
   if (contact.lastName !== undefined) profile.last_name = contact.lastName;
   if (needsDob) profile.date_of_birth = SYNTHETIC_ADULT_DOB;
+  if (Object.keys(profile).length === 0) return "saved";
 
   try {
-    if (Object.keys(profile).length > 0) {
-      await callAsUser<unknown>("PATCH", "/v1/me/profile", { body: profile });
+    await callAsUser<unknown>("PATCH", "/v1/me/profile", { body: profile });
+    return "saved";
+  } catch (error) {
+    if (!(error instanceof ApiFailure)) return "failed";
+    if (error.status === 401) return "signed-out";
+    if (error.status >= 400 && error.status < 500 && !RETRYABLE_4XX.has(error.status)) {
+      return "rejected";
     }
+    return "failed";
+  }
+}
 
+/** The profile, then (flow a) the email. A failed profile write skips the email, as before. */
+async function saveLead(contact: LeadContact, me: Me | null): Promise<{ profileSaved: boolean }> {
+  if ((await writeProfile(contact, me)) !== "saved") return { profileSaved: false };
+
+  try {
     const wanted = (contact.email ?? "").trim();
     const onRecord = me?.person.email?.trim() ?? "";
     if (wanted !== "" && wanted.toLowerCase() !== onRecord.toLowerCase()) {
@@ -272,9 +310,24 @@ async function saveLead(contact: LeadContact, me: Me | null): Promise<boolean> {
         body: { email: wanted },
       });
     }
-
-    return true;
   } catch {
-    return false;
+    // Non-fatal, as before: the score doesn't wait on the email.
   }
+  return { profileSaved: true };
+}
+
+/**
+ * Flow b, just before the claim: the profile write that failed after the code, made
+ * again (contract §6.1, QA CR-4). The account is read first, as at the verify, so the
+ * write is the same one. The claim waits while it is "failed"; after "rejected" it goes
+ * ahead, since no retry would change the answer.
+ */
+export async function retryProfileWrite(contact: LeadContact): Promise<ProfileWrite> {
+  let me: Me | null = null;
+  try {
+    me = await callAsUser<Me>("GET", "/v1/me");
+  } catch {
+    // Non-fatal, as at the verify: the write below sends what it can without it.
+  }
+  return writeProfile(contact, me);
 }

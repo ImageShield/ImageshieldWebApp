@@ -1,0 +1,12 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'vitest' run src/components/funnel/ContinueLink.test.tsx src/lib/browser-auth.test.ts src/components/funnel/OtpForm.test.tsx src/components/quiz/Calculating.profile.test.tsx
+
+ RUN  v4.1.12 /Volumes/Dell_512/Dev/Projects/ImageshieldWebApp
+
+
+ Test Files  4 passed (4)
+      Tests  40 passed (40)
+   Start at  14:44:32
+   Duration  6.40s (transform 826ms, setup 0ms, import 1.43s, tests 5.79s, environment 2.99s)
+

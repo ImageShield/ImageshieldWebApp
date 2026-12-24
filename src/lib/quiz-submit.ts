@@ -2,6 +2,7 @@
 
 import { answersAlreadyScored, markAnswersScored, readFunnel, writeFunnel } from "./funnel-state";
 import { callAsUser, ApiFailure } from "./api-client";
+import { retryProfileWrite } from "./browser-auth";
 import { hasSession } from "./browser-session";
 import { declaresMinor, validateAnswers } from "./quiz";
 import type { ScoreEnvelope } from "./score";
@@ -156,6 +157,25 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
     return { ok: false, reason: "signed-out", error: "Your session expired. Start again." };
   }
 
+  /* The first name has to be on the profile before the claim starts the HubSpot sync
+     (contract §6.1). If the write after the code failed, it is made again here, and no
+     claim goes out until it has landed - "Try again" repeats both (QA CR-4). A write the
+     API refuses outright ("rejected", a 4xx other than 401/408/429) would refuse every
+     retry too, so the claim goes ahead without it rather than leave the visitor stuck. */
+  const funnel = readFunnel();
+  if (funnel.profilePending === true) {
+    const written = await retryProfileWrite(
+      funnel.contact ?? { firstName: saved.firstName, ageConfirmed: true },
+    );
+    if (written === "signed-out") {
+      return { ok: false, reason: "signed-out", error: "Your session expired. Start again." };
+    }
+    if (written === "failed") {
+      return { ok: false, reason: "failed", error: "We couldn't save your details. Please try again." };
+    }
+    writeFunnel({ profilePending: undefined });
+  }
+
   const result = await claimSaved(saved.code, replace);
   if (result.ok) {
     cachedEnvelope = result.envelope;
@@ -197,5 +217,5 @@ export function alreadySettled(): boolean {
 
 function finishSaved(): void {
   dropSaved();
-  writeFunnel({ savedDetails: undefined });
+  writeFunnel({ savedDetails: undefined, profilePending: undefined });
 }

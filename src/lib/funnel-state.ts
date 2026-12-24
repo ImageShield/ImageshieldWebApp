@@ -60,6 +60,11 @@ export type FunnelState = {
   savedDetails?: {
     lastName: string;
   };
+  /** Flow b: the profile write after the code failed, so the first name is not on the
+   *  profile yet. It must be before the claim, which starts the HubSpot sync that would
+   *  blank it (contract §6.1): /calculating writes it again first, and claims only once
+   *  it has landed (QA CR-4). */
+  profilePending?: boolean;
   lastStep?: FunnelStep;
   /** The answers the account now has on record - posted, claimed, or set aside with
    *  "keep my earlier answers" - as `answersKey` writes them. /calculating reached

@@ -228,3 +228,111 @@ describe("CheckEmail", () => {
     expect(nav.replace).toHaveBeenCalledWith("/email");
   });
 });
+
+/*
+ * The screen as laid out for the stakeholder round: the address with the way to change
+ * it beside it (as the code screen shows the number), three numbered steps in the
+ * email's own words, a webmail button for the addresses it knows, and the resend's
+ * sending, sent and failed states. The polling and resend logic above is unchanged.
+ */
+describe("CheckEmail layout and feedback", () => {
+  const releaseResend = async () => {
+    for (let s = 0; s < 30; s += 1) await tick(1000);
+  };
+  const resendButton = () => screen.getByRole("button", { name: /Send it again|Sending/ }) as HTMLButtonElement;
+
+  it("says where the link went, with Change email right beside the address", async () => {
+    await mount();
+    const line = screen.getByText("sam@gmail.com").closest("p")!;
+    expect(line.textContent).toMatch(/We've sent a link to sam@gmail\.com\. Open it to see your score\./);
+    expect(line.querySelector('a[href="/email"]')?.textContent).toBe("Change email");
+  });
+
+  it("lists what to do in three steps, in the email's own words, and where else to look", async () => {
+    await mount();
+    const steps = screen.getAllByRole("listitem");
+    expect(steps).toHaveLength(3);
+    expect(steps[0].textContent).toContain("Verify your email address for ImageShield");
+    expect(steps[1].textContent).toContain("Verify my email address");
+    expect(steps[2].textContent).toContain("Keep this page open. After you open the link, come back here.");
+    expect(screen.getByText(/Check your spam or junk folder/)).toBeTruthy();
+  });
+
+  it.each([
+    ["sam@outlook.com", "Open Outlook", "https://outlook.live.com/mail/"],
+    ["sam@yahoo.com", "Open Yahoo Mail", "https://mail.yahoo.com/"],
+    ["sam@icloud.com", "Open iCloud Mail", "https://www.icloud.com/mail"],
+    ["Sam@GoogleMail.com", "Open Gmail", "https://mail.google.com/"],
+  ])("offers the right webmail for %s, in a new tab that says so", async (email, label, href) => {
+    writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email });
+    await mount();
+    const open = screen.getByRole("link", { name: label }) as HTMLAnchorElement;
+    expect(open.href).toBe(href);
+    expect(open.target).toBe("_blank");
+    expect(open.rel).toContain("noopener");
+    expect(document.getElementById(open.getAttribute("aria-describedby")!)?.textContent).toBe("Opens in a new tab");
+  });
+
+  it("shows it is waiting, and after 30 minutes says it stopped, keeping the mail button", async () => {
+    await mount();
+    expect(screen.getByText("Waiting for you to open the link…")).toBeTruthy();
+    await tick(POLL_FOR_MS + POLL_MS);
+    expect(screen.queryByText("Waiting for you to open the link…")).toBeNull();
+    expect(screen.getByText(/We've stopped checking by ourselves/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I've opened the link" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Gmail" })).toBeTruthy();
+  });
+
+  it("shows Sending… while a resend is on its way, then that it was sent", async () => {
+    let answer: (r: Response) => void = () => {};
+    await mount();
+    await releaseResend();
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith("/resend")
+        ? new Promise<Response>((done) => (answer = done))
+        : Promise.resolve(new Response(JSON.stringify({ status: "unverified" }), { status: 200 })),
+    );
+    fireEvent.click(resendButton());
+    await tick(0);
+    expect(resendButton().textContent).toBe("Sending…");
+    expect(resendButton().getAttribute("aria-busy")).toBe("true");
+    expect(resendButton().disabled).toBe(true);
+    await act(async () => {
+      answer(new Response(JSON.stringify({ status: "sent" }), { status: 200 }));
+      await Promise.resolve();
+    });
+    await tick(0);
+    expect(screen.getByText("We've sent it again.")).toBeTruthy();
+    expect(resendButton().textContent).toMatch(/Send it again in \d+s/);
+  });
+
+  it.each([
+    [429, { error: "RATE_LIMITED", message: "x", retry_after: 600 }, "Too many attempts. Try again in 10 minutes."],
+    [502, { error: "EMAIL_DELIVERY_FAILED", message: "x" }, "We couldn't send the email. Try again in a minute."],
+  ])("says why a resend failed (%s), as an alert", async (status, body, message) => {
+    resends = [{ status, body }];
+    await mount();
+    await releaseResend();
+    fireEvent.click(resendButton());
+    await tick(0);
+    expect(screen.getByRole("alert").textContent).toBe(message);
+    expect(resendButton().disabled).toBe(false);
+  });
+});
+
+describe("CheckEmail with no answers in the tab", () => {
+  it("puts Start again where Change email was, beside the address", async () => {
+    writeFunnel({ answers: {} });
+    await mount();
+    const line = screen.getByText("sam@gmail.com").closest("p")!;
+    expect(line.querySelector("button")?.textContent).toBe("Start again");
+  });
+});
+
+describe("CheckEmail, unchanged edge", () => {
+  it("still sends a browser with no code back to the email step", async () => {
+    window.localStorage.removeItem("imageshield.saved-answers.v1");
+    await mount();
+    expect(nav.replace).toHaveBeenCalledWith("/email");
+  });
+});

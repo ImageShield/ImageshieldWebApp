@@ -9,6 +9,7 @@ import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
 import { writeFunnel } from "@/lib/funnel-state";
 import { noteRestart } from "@/lib/restart-notice";
 import {
+  canKeepSaved,
   checkSaved,
   continueSaved,
   dropSaved,
@@ -16,10 +17,19 @@ import {
   writeSaved,
 } from "@/lib/saved-answers";
 
+/** What the continue route gave for the token. Held in memory only, never rendered. */
+type Redeemed = { code: string; expiresAt: string };
+
 type Outcome =
   | { kind: "go"; to: string }
   | { kind: "expired" }
-  | { kind: "blocked" }
+  /**
+   * The browser won't keep anything. `held` is null when that was found before the
+   * token was sent, so "Try again" sends it then. Once the API has accepted the token it
+   * is spent, and `held` is the code it gave: "Try again" stores that code rather than
+   * sending the token again, which could only answer 404 (QA CR-2).
+   */
+  | { kind: "blocked"; held: Redeemed | null }
   | { kind: "failed" };
 
 /**
@@ -42,8 +52,10 @@ function takeToken(): string | null {
 }
 
 /**
- * Trades the token for a resume code, stores it as a save would, and carries on as
- * "Continue where you left off" does (contract §7): `check`, then the score.
+ * Trades the token for a resume code, then carries on with it (`carryOn`).
+ *
+ * Nothing about this browser changes until the API has accepted the token: a browser
+ * in flow a that opens a used, old or mangled link stays in flow a (QA CR-1).
  */
 async function open(token: string | null): Promise<Outcome> {
   /* No or a mangled token is the 404 (contract §7). Nothing to send. */
@@ -51,21 +63,34 @@ async function open(token: string | null): Promise<Outcome> {
   /* The kill switch holds: with the split off there is no flow b to continue in, and a
      one-time token is not spent on a page that can't use it. */
   if (!splitRunning()) return { kind: "expired" };
-  if (!joinFlowB()) return { kind: "blocked" };
+  /* Asked before the token is spent, without storing anything: a browser that can't
+     keep the code would only waste the link. */
+  if (!canKeepSaved()) return { kind: "blocked", held: null };
 
   const result = await continueSaved(token);
   if (!result.ok) return { kind: result.reason };
+  return carryOn({ code: result.code, expiresAt: result.expiresAt });
+}
 
+/**
+ * Stores the code as a save would, puts the browser in flow b, and carries on as
+ * "Continue where you left off" does (contract §7): `check`, then the score.
+ */
+async function carryOn({ code, expiresAt }: Redeemed): Promise<Outcome> {
   /* Replaces any code already here. The name and email aren't known on this device:
      the preview greets "There", nothing is written to the profile, and HubSpot - which
-     sent the link - is not sent the form again. */
-  const kept = writeSaved({ code: result.code, expiresAt: result.expiresAt, firstName: "", email: "" });
-  if (!kept) return { kind: "blocked" };
+     sent the link - is not sent the form again. The flow is stored only once the code
+     is: nothing is left half-done if storage refuses either. */
+  const kept = writeSaved({ code, expiresAt, firstName: "", email: "" });
+  if (!kept || !joinFlowB()) {
+    dropSaved();
+    return { kind: "blocked", held: { code, expiresAt } };
+  }
   /* Answers left in this tab belong to some other run: "Change email" must not save
      them under this code. */
   writeFunnel({ answers: {}, savedDetails: undefined });
 
-  const check = await checkSaved(result.code);
+  const check = await checkSaved(code);
   /* A failure to ask: the preview asks for the score itself and sorts out the rest. */
   if (!check.ok || check.status === "ready") return { kind: "go", to: FLOW_B_PATHS.preview };
   if (check.status === "unverified") return { kind: "go", to: FLOW_B_PATHS.checkEmail };
@@ -152,7 +177,11 @@ export function ContinueLink() {
         type="button"
         onClick={() => {
           setOutcome(null);
-          const retry = open(token.current ?? null);
+          /* A spent token is never sent again: the code it bought is stored instead. */
+          const retry =
+            outcome.kind === "blocked" && outcome.held !== null
+              ? carryOn(outcome.held)
+              : open(token.current ?? null);
           request.current = retry;
           follow(retry, () => mounted.current);
         }}

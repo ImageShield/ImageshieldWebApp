@@ -1,0 +1,65 @@
+PASS BA.0 flow b: quiz completion routes to /email — http://localhost:3300/email
+PASS BA.1a See my score disabled until the 18+ box is ticked
+PASS BA.1b no marketing box on /email (contract: only names, email, 18+)
+PASS BA.1 empty submit is blocked, nothing sent — alert=Enter a valid email address|ImageShield - Where should we send your score? native=Please fill in this field.
+PASS BA.2 invalid email blocked, nothing sent — alert=Enter a valid email address|ImageShield - Where should we send your score? native=Please include an '@' in the email address. 'not-an-email' is missing an '@'.
+PASS BA.3 blank first and last name accepted; neither sent (contract: optional) — quiz_version,answers,email
+PASS BA.4 API 500: error shown, stays on /email, no code stored — We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?
+PASS BA.5 429: rate-limit message shown — Too many attempts. Try again in 2 minutes.|ImageShield - Where should we send your score?
+PASS BA.6 network failure: error shown, stays — We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?
+PASS BA.7 failed submits don't fire details_submitted
+PASS BA.8 slow network: button shows Sending… and is disabled — Sending…
+PASS BA.9 double click sends exactly one save — 1 POSTs
+PASS BA.10 save body carries only the contract's fields (no marketing field) — {"quiz_version":"likeness-health-v17","answers":["age","gender","platforms","prior_misuse","posting_volume","q_il8uju"],"email":"nolast.my1e36pp@example.test","first_name":"Bea"}
+PASS BA.11 save body: blank last name handled — last_name=undefined
+PASS BA.12 resume code stored in localStorage only (not URL, not sessionStorage) — code,expiresAt,firstName,email
+PASS BA.13 details_submitted fired once with flow=b
+PASS BA.14 no HubSpot Forms API call before verification
+PASS BA.15 /email form has data-hs-do-not-collect
+PASS BA.16 no consent box is sent with the save (contract §1) — {"quiz_version":"likeness-health-v17","email":"inactive.my1e36pp@example.test","first_name":"Bea","last_name":"Tester"}
+PASS BA.17 QUIZ_VERSION_INACTIVE: back to question 1 — http://localhost:3300/quiz/questions
+PASS BA.18 QUIZ_VERSION_INACTIVE: user is told why — Download / FAQ / How It Works / Pricing / Privacy / Patents /  / The quiz has been updated. Please answer it again. /  / LIKENESS HEALTH QUIZ (1/6) /  / What's your age? / Under 18 / 18-
+PASS BA.19 quiz definition re-fetched after inactive — 2 GET /v1/quiz
+PASS BB.1 check-email shows the address and provider button — Download / FAQ / How It Works / Pricing / Privacy / Patents
+PASS BB.2 polls every ~3s while visible — 3 checks in 10s, gaps 3007,3007ms
+PASS BB.3 no polling while hidden — 0 checks in 9s hidden
+PASS BB.4 checks immediately when visible again — 4ms
+PASS BB.5 visibility flips during an in-flight check don't multiply polling — 3 checks in 12s (expect ≤4 at 3s + 1.5s latency)
+PASS BB.6 resend sends a new link
+PASS BB.7 resend cooldown: disabled with countdown — Send it again in 30s
+PASS BB.8 refresh on /check-email stays and keeps polling
+PASS BB.9 same browser, new tab on /quiz: 'Welcome back' resume prompt — Download / FAQ / How It Works / Pricing / Privacy / Patents / Welcome back /  / You started your Likeness Health Score on this device. P
+PASS BB.10 resume prompt shows no quiz answers / email
+PASS BB.9b Continue (unverified) → /check-email — http://localhost:3300/check-email
+PASS BB.9c /quiz/questions with a saved code: Welcome back, not a blank page — Download / FAQ / How It Works / Pricing / Privacy / Patents / Welcome back /  / You started your
+PASS BB.11 another browser: no resume prompt, no code (its own assignment) — {"imageshield.flow.v1":"a"}
+PASS BB.12 bogus verify token → error page (stand-in only) — 410
+PASS BB.13 verify link opens OK (stand-in page) — Email verified. Go back to the page where you took the quiz to see your score.
+PASS BB.14 verify page URL carries no resume code
+PASS BB.15 check-email moves to /preview within one poll — 1040ms
+NOTE BB.16 re-opening the link before the claim (stand-in: 200 again) — 200
+PASS BB.17 HubSpot Forms API sent once after verification (marketing consent given) — 1 sends
+PASS BB.18 HubSpot body: only firstname + email, no code, pageUri without query — {"fields":[{"objectTypeId":"0-1","name":"firstname","value":"Bea"},{"objectTypeId":"0-1","name":"email","value":"verify.my1e36pp@gmail.com"}],"context":{"pageUri":"http://localhost:3300/check-email","pageName":"ImageShield - Check your email"}}
+PASS BB.19 HubSpot not re-sent when another tab sees 'ready' — 1 sends
+PASS BB.20 email_verified + score_preview_shown fired once in this tab — email_verified,score_preview_shown
+PASS BB.21 second tab does not re-send email_verified or score_preview_shown (once per code, F-14) — (none)
+PASS BB.22 browser restart: resume prompt offered
+PASS BB.23 after restart, /preview (via prompt or direct URL) shows the preview — http://localhost:3300/preview
+PASS BB.24 Change email prefills the names, with the 18+ box already ticked — ["Cara","Changer",true]
+PASS BB.25 Change email saves again with a new code
+PASS BB.26 offline: page stays usable, no crash — no message
+PASS BB.27 polling resumes after reconnect
+PASS BB.28 after 30 min polling stops and 'I've opened the link' appears
+PASS BB.29 no polling after timeout
+PASS BB.30 manual check after timeout moves to /preview — http://localhost:3300/preview
+NOTE BB.31 old (pre-change) email's link: still verifies? (stand-in) — old code orphaned server-side; backend behaviour unverified
+PASS BB.9d 'Start again' shows question 1 and drops the code — Download / FAQ / How It Works / Pricing / Privacy / Patents /  / LIKENESS HEALTH QUIZ (1/6) /  / W
+PASS CN.1 continue page sends no referrer (meta referrer=no-referrer) — no-referrer
+PASS CN.2 continue on another device lands on the score preview (email verified) — http://localhost:3300/preview
+PASS CN.3 it stores a fresh resume code and puts the browser in flow b — flow=b fresh=true
+PASS CN.4 the token is in no URL, referrer or request but the continue body — none
+PASS CN.5 the preview greets without a name (none known on this device) — There, your risk of likeness abuse is Moderate.
+PASS CN.6 no HubSpot form sent from the continued device — 0 sends
+PASS CN.7 neither the token nor the code is in the dataLayer
+PASS CN.8 a used token shows 'This link has expired' with a way to the quiz — Download / FAQ / How It Works / Pricing / Privacy / Patents / Welcome back /  / Taking you back to your Likeness Health 
+PASS CN.9 the original device's code still works — http://localhost:3300/preview
