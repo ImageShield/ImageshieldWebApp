@@ -24,6 +24,19 @@ const nextConfig: NextConfig = {
    * indefinitely, so if /faq ever comes back here, anyone who had visited would
    * keep being sent away without asking the server again.
    */
+  /*
+   * Marketing's continue link arrives as /continue?t=<one-time token> (contract §7).
+   * The page's <meta name="referrer"> comes too late for the fonts, styles and scripts
+   * the browser starts fetching from the <head> - same-origin requests send the full
+   * URL by default, token included (QA CN.4). A response header applies before
+   * anything loads.
+   */
+  headers: async () => [
+    {
+      source: "/continue",
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    },
+  ],
   redirects: async () => [
     {
       source: "/faq",
