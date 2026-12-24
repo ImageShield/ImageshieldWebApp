@@ -18,6 +18,7 @@ import {
 import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { FlowBOnly } from "./FlowBOnly";
+import { Envelope } from "./icons";
 
 /** How often the link is asked about while the page is visible. */
 export const POLL_MS = 3_000;
@@ -244,33 +245,21 @@ function CheckEmailScreen() {
   const email = saved?.email ?? "";
   const provider = email ? mailProviderFor(email) : null;
 
-  /* Flow a's two button looks: the purple pill for the action, the white one (Back,
-     elsewhere) for the alternative. After the 30 minutes, checking is the action. */
-  const PRIMARY =
-    "flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]";
-  const SECONDARY =
-    "flex h-14 w-full items-center justify-center rounded-full bg-canvas text-base font-semibold text-brand-ink transition-colors hover:bg-surface sm:w-[317px]";
-
   return (
     <div className="mt-7">
-      {/* The address, laid out as the code screen lays out the number ("Sent to …
-          Use a different number"): a mistyped address is otherwise invisible, and the
-          way to fix it sits right beside it. "Change email" saves the answers again
-          under the new address, so it needs them - they are in this tab's
-          sessionStorage until the claim. A closed tab has lost them, and then the only
-          way on is the quiz. */}
-      <p className="text-[14px] leading-[21px] text-black/45">
-        We&apos;ve sent a link to{" "}
-        {email ? (
-          <span className="font-semibold wrap-anywhere text-ink">{email}</span>
-        ) : (
-          "your email"
-        )}
-        . Open it to see your score.{" "}
+      {/* Where the link went, in the same bordered card the form fields use, with the way
+          to correct it at its edge. "Change email" saves the answers again under the new
+          address, so it needs them - they are in this tab's sessionStorage until the
+          claim. A closed tab has lost them, and then the only way on is the quiz. */}
+      <div className="flex h-14 items-center gap-4 rounded-[14px] border-[1.6px] border-line-soft bg-canvas px-5">
+        <Envelope className="h-[15.75px] w-auto shrink-0 text-ink-faint" />
+        <span className="min-w-0 flex-1 truncate text-base text-ink">
+          {email || "your email"}
+        </span>
         {hasAnswers ? (
           <Link
             href={FLOW_B_PATHS.email}
-            className="font-medium text-brand transition-colors hover:opacity-70"
+            className="shrink-0 text-sm font-medium text-brand transition-colors hover:opacity-70"
           >
             Change email
           </Link>
@@ -278,73 +267,26 @@ function CheckEmailScreen() {
           <button
             type="button"
             onClick={() => startAgain(null)}
-            className="font-medium text-brand transition-colors hover:opacity-70"
+            className="shrink-0 text-sm font-medium text-brand transition-colors hover:opacity-70"
           >
             Start again
           </button>
         )}
-      </p>
+      </div>
 
-      {/* What to do, in order. A white card with the fields' soft border, so it reads
-          as part of the same form family as the email step before it. The subject
-          and the button are the email's own words (contract §1), so the visitor can
-          spot them. */}
-      <ol className="mt-6 flex flex-col gap-4 rounded-2xl border border-line-soft bg-canvas px-5 py-5 sm:px-6">
-        <Step n={1}>
-          <span>Open the email from ImageShield in your inbox.</span>{" "}
-          <span className="text-black/45">
-            It&apos;s called &ldquo;Verify your email address for ImageShield&rdquo;.
-          </span>
-        </Step>
-        <Step n={2}>
-          <span>Select &ldquo;Verify my email address&rdquo; in the email.</span>
-        </Step>
-        <Step n={3}>
-          <span>Keep this page open. After you open the link, come back here.</span>
-        </Step>
-      </ol>
-      <p className="mt-3 text-[14px] leading-[21px] text-black/45">
-        Can&apos;t find it? Check your spam or junk folder, or send it again below.
-      </p>
-
-      {/* The webmail for the address, in a new tab so this page keeps waiting
-          (contract §2). Other addresses get the steps above and no button: no web link
-          opens "whatever mail app this person uses". */}
-      {provider ? (
-        <div className="mt-8">
+      <div className="mt-5">
+        {provider ? (
           <a
             href={provider.href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-describedby="check-email-new-tab"
-            className={timedOut ? SECONDARY : PRIMARY}
+            className="flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
           >
             {provider.label}
           </a>
-          <span id="check-email-new-tab" className="sr-only">
-            Opens in a new tab
-          </span>
-        </div>
-      ) : null}
-
-      <div aria-live="polite" className="mt-6 min-h-6 text-sm">
-        {error ? (
-          <p role="alert" className="text-danger">
-            {error}
-          </p>
-        ) : notice ? (
-          <p className="text-ink-muted">{notice}</p>
-        ) : !timedOut ? (
-          <p className="flex items-center gap-2 text-ink-muted">
-            <span
-              aria-hidden
-              className="size-2 shrink-0 rounded-full bg-brand motion-safe:animate-pulse"
-            />
-            Waiting for you to open the link…
-          </p>
         ) : (
-          <p className="text-ink-muted">
-            We&apos;ve stopped checking by ourselves. Opened the link? Let us know.
+          <p className="text-[14px] leading-[21px] text-black/45">
+            Open the email from ImageShield in your inbox.
           </p>
         )}
       </div>
@@ -355,42 +297,53 @@ function CheckEmailScreen() {
           onClick={checkOnce}
           disabled={checking}
           aria-busy={checking}
-          className={`mt-4 ${PRIMARY} ${checking ? "shimmer" : ""}`}
+          className={`mt-4 flex h-14 w-full items-center justify-center rounded-full border-[1.6px] border-brand bg-canvas text-base font-semibold text-brand-ink transition-colors hover:bg-surface sm:w-[317px] ${
+            checking ? "shimmer" : ""
+          }`}
         >
           {checking ? "Checking…" : "I've opened the link"}
         </button>
       ) : null}
 
-      {/* As the code screen's "Resend code": a text button under the status line,
-          counting down while it is held. */}
-      <button
-        type="button"
-        onClick={resend}
-        disabled={cooldown > 0 || resending || saved === null}
-        aria-busy={resending}
-        className="mt-4 text-sm font-medium text-brand transition-colors disabled:text-ink-faint"
-      >
-        {resending
-          ? "Sending…"
-          : cooldown > 0
-            ? `Send it again in ${cooldown}s`
-            : "Send it again"}
-      </button>
-    </div>
-  );
-}
+      <div aria-live="polite" className="mt-8 min-h-[3.5rem]">
+        {error ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        ) : notice ? (
+          <p className="text-sm text-ink-muted">{notice}</p>
+        ) : null}
+        {!timedOut ? (
+          <>
+            <p className="flex items-center gap-3 text-[15px] font-semibold text-ink">
+              <span
+                aria-hidden
+                className="size-[22px] shrink-0 animate-spin rounded-full border-[2.5px] border-brand-soft border-t-brand"
+              />
+              Waiting for verification
+            </p>
+            <p className="mt-2 text-[14px] leading-[21px] text-black/45">
+              Keep this page open. After you open the link, come back here.
+            </p>
+          </>
+        ) : null}
+      </div>
 
-/** One numbered step: the number in a soft brand disc, the words beside it. */
-function Step({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span
-        aria-hidden
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[14px] font-semibold text-brand"
-      >
-        {n}
-      </span>
-      <p className="pt-[3px] text-[14px] leading-[21px] text-ink">{children}</p>
-    </li>
+      <div className="mt-8 border-t border-line-soft pt-6 text-sm text-ink-muted">
+        Didn&apos;t get the email?{" "}
+        <button
+          type="button"
+          onClick={resend}
+          disabled={cooldown > 0 || resending || saved === null}
+          className="font-medium text-brand transition-colors disabled:text-ink-faint"
+        >
+          {resending
+            ? "Sending…"
+            : cooldown > 0
+              ? `Resend in ${cooldown}s`
+              : "Resend"}
+        </button>
+      </div>
+    </div>
   );
 }

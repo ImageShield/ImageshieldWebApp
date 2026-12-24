@@ -196,7 +196,7 @@ describe("CheckEmail", () => {
 
   it("holds the resend for 30 seconds after each send", async () => {
     await mount();
-    const button = () => screen.getByRole("button", { name: /Send it again/ }) as HTMLButtonElement;
+    const button = () => screen.getByRole("button", { name: /Resend/ }) as HTMLButtonElement;
     expect(button().disabled).toBe(true);
     /* A second at a time: each step of the countdown is scheduled after a render. */
     for (let s = 0; s < 30; s += 1) await tick(1000);
@@ -230,32 +230,27 @@ describe("CheckEmail", () => {
 });
 
 /*
- * The screen as laid out for the stakeholder round: the address with the way to change
- * it beside it (as the code screen shows the number), three numbered steps in the
- * email's own words, a webmail button for the addresses it knows, and the resend's
- * sending, sent and failed states. The polling and resend logic above is unchanged.
+ * The screen as laid out in 0b1a2e6 (kept over the stakeholder-round layout when the two
+ * met in a merge): the address in a field-style card with the way to change it at its
+ * edge, a webmail button for the addresses it knows, a waiting line, and the resend's
+ * sending, sent and failed states under a divider. The polling and resend logic above is
+ * unchanged.
  */
 describe("CheckEmail layout and feedback", () => {
   const releaseResend = async () => {
     for (let s = 0; s < 30; s += 1) await tick(1000);
   };
-  const resendButton = () => screen.getByRole("button", { name: /Send it again|Sending/ }) as HTMLButtonElement;
+  const resendButton = () => screen.getByRole("button", { name: /Resend|Sending/ }) as HTMLButtonElement;
 
-  it("says where the link went, with Change email right beside the address", async () => {
+  it("says where the link went, with Change email at the address's edge", async () => {
     await mount();
-    const line = screen.getByText("sam@gmail.com").closest("p")!;
-    expect(line.textContent).toMatch(/We've sent a link to sam@gmail\.com\. Open it to see your score\./);
-    expect(line.querySelector('a[href="/email"]')?.textContent).toBe("Change email");
+    const card = screen.getByText("sam@gmail.com").parentElement!;
+    expect(card.querySelector('a[href="/email"]')?.textContent).toBe("Change email");
   });
 
-  it("lists what to do in three steps, in the email's own words, and where else to look", async () => {
+  it("tells the visitor to keep the page open and come back", async () => {
     await mount();
-    const steps = screen.getAllByRole("listitem");
-    expect(steps).toHaveLength(3);
-    expect(steps[0].textContent).toContain("Verify your email address for ImageShield");
-    expect(steps[1].textContent).toContain("Verify my email address");
-    expect(steps[2].textContent).toContain("Keep this page open. After you open the link, come back here.");
-    expect(screen.getByText(/Check your spam or junk folder/)).toBeTruthy();
+    expect(screen.getByText("Keep this page open. After you open the link, come back here.")).toBeTruthy();
   });
 
   it.each([
@@ -263,22 +258,20 @@ describe("CheckEmail layout and feedback", () => {
     ["sam@yahoo.com", "Open Yahoo Mail", "https://mail.yahoo.com/"],
     ["sam@icloud.com", "Open iCloud Mail", "https://www.icloud.com/mail"],
     ["Sam@GoogleMail.com", "Open Gmail", "https://mail.google.com/"],
-  ])("offers the right webmail for %s, in a new tab that says so", async (email, label, href) => {
+  ])("offers the right webmail for %s, in a new tab", async (email, label, href) => {
     writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email });
     await mount();
     const open = screen.getByRole("link", { name: label }) as HTMLAnchorElement;
     expect(open.href).toBe(href);
     expect(open.target).toBe("_blank");
     expect(open.rel).toContain("noopener");
-    expect(document.getElementById(open.getAttribute("aria-describedby")!)?.textContent).toBe("Opens in a new tab");
   });
 
-  it("shows it is waiting, and after 30 minutes says it stopped, keeping the mail button", async () => {
+  it("shows it is waiting, and after 30 minutes offers a check, keeping the mail button", async () => {
     await mount();
-    expect(screen.getByText("Waiting for you to open the link…")).toBeTruthy();
+    expect(screen.getByText("Waiting for verification")).toBeTruthy();
     await tick(POLL_FOR_MS + POLL_MS);
-    expect(screen.queryByText("Waiting for you to open the link…")).toBeNull();
-    expect(screen.getByText(/We've stopped checking by ourselves/)).toBeTruthy();
+    expect(screen.queryByText("Waiting for verification")).toBeNull();
     expect(screen.getByRole("button", { name: "I've opened the link" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Gmail" })).toBeTruthy();
   });
@@ -295,7 +288,6 @@ describe("CheckEmail layout and feedback", () => {
     fireEvent.click(resendButton());
     await tick(0);
     expect(resendButton().textContent).toBe("Sending…");
-    expect(resendButton().getAttribute("aria-busy")).toBe("true");
     expect(resendButton().disabled).toBe(true);
     await act(async () => {
       answer(new Response(JSON.stringify({ status: "sent" }), { status: 200 }));
@@ -303,7 +295,7 @@ describe("CheckEmail layout and feedback", () => {
     });
     await tick(0);
     expect(screen.getByText("We've sent it again.")).toBeTruthy();
-    expect(resendButton().textContent).toMatch(/Send it again in \d+s/);
+    expect(resendButton().textContent).toMatch(/Resend in \d+s/);
   });
 
   it.each([
@@ -321,11 +313,11 @@ describe("CheckEmail layout and feedback", () => {
 });
 
 describe("CheckEmail with no answers in the tab", () => {
-  it("puts Start again where Change email was, beside the address", async () => {
+  it("puts Start again where Change email was, at the address's edge", async () => {
     writeFunnel({ answers: {} });
     await mount();
-    const line = screen.getByText("sam@gmail.com").closest("p")!;
-    expect(line.querySelector("button")?.textContent).toBe("Start again");
+    const card = screen.getByText("sam@gmail.com").parentElement!;
+    expect(card.querySelector("button")?.textContent).toBe("Start again");
   });
 });
 

@@ -11,7 +11,12 @@ export default function CheckEmailPage() {
   return (
     <FunnelShell
       title="Check your email"
-      subtitle="Verify your email address to see your Likeness Health Score. It only takes a moment."
+      subtitle={
+        <>
+          {/* Registered mark, set so it hangs off the cap line like the design draws it. */}
+          Open the link from ImageShield to see your Likeness Health Score<sup className="relative -top-[0.3em] ml-[0.05em] align-baseline text-[0.8em] leading-none">®</sup>.
+        </>
+      }
     >
       <CheckEmail />
     </FunnelShell>
