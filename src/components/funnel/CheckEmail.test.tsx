@@ -196,7 +196,7 @@ describe("CheckEmail", () => {
 
   it("holds the resend for 30 seconds after each send", async () => {
     await mount();
-    const button = () => screen.getByRole("button", { name: /Send it again/ }) as HTMLButtonElement;
+    const button = () => screen.getByRole("button", { name: /Resend/ }) as HTMLButtonElement;
     expect(button().disabled).toBe(true);
     /* A second at a time: each step of the countdown is scheduled after a render. */
     for (let s = 0; s < 30; s += 1) await tick(1000);

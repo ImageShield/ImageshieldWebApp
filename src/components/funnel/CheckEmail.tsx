@@ -18,6 +18,7 @@ import {
 import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { FlowBOnly } from "./FlowBOnly";
+import { Envelope } from "./icons";
 
 /** How often the link is asked about while the page is visible. */
 export const POLL_MS = 3_000;
@@ -246,13 +247,34 @@ function CheckEmailScreen() {
 
   return (
     <div className="mt-7">
-      <p className="text-base leading-6 text-ink-soft">
-        We&apos;ve sent a link to{" "}
-        {email ? <span className="font-semibold text-ink">{email}</span> : "your email"}.
-        Open it to see your score.
-      </p>
+      {/* Where the link went, in the same bordered card the form fields use, with the way
+          to correct it at its edge. "Change email" saves the answers again under the new
+          address, so it needs them - they are in this tab's sessionStorage until the
+          claim. A closed tab has lost them, and then the only way on is the quiz. */}
+      <div className="flex h-14 items-center gap-4 rounded-[14px] border-[1.6px] border-line-soft bg-canvas px-5">
+        <Envelope className="h-[15.75px] w-auto shrink-0 text-ink-faint" />
+        <span className="min-w-0 flex-1 truncate text-base text-ink">
+          {email || "your email"}
+        </span>
+        {hasAnswers ? (
+          <Link
+            href={FLOW_B_PATHS.email}
+            className="shrink-0 text-sm font-medium text-brand transition-colors hover:opacity-70"
+          >
+            Change email
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => startAgain(null)}
+            className="shrink-0 text-sm font-medium text-brand transition-colors hover:opacity-70"
+          >
+            Start again
+          </button>
+        )}
+      </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         {provider ? (
           <a
             href={provider.href}
@@ -263,26 +285,10 @@ function CheckEmailScreen() {
             {provider.label}
           </a>
         ) : (
-          <p className="text-base leading-6 text-ink-soft">
+          <p className="text-[14px] leading-[21px] text-black/45">
             Open the email from ImageShield in your inbox.
           </p>
         )}
-      </div>
-
-      <p className="mt-6 rounded-2xl bg-surface px-4 py-3 text-[14px] leading-[21px] text-ink-soft">
-        Keep this page open. After you open the link, come back here.
-      </p>
-
-      <div aria-live="polite" className="mt-4 min-h-6 text-sm">
-        {error ? (
-          <p role="alert" className="text-danger">
-            {error}
-          </p>
-        ) : notice ? (
-          <p className="text-ink-muted">{notice}</p>
-        ) : !timedOut ? (
-          <p className="text-ink-muted">Waiting for you to open the link…</p>
-        ) : null}
       </div>
 
       {timedOut ? (
@@ -291,7 +297,7 @@ function CheckEmailScreen() {
           onClick={checkOnce}
           disabled={checking}
           aria-busy={checking}
-          className={`mt-4 flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
+          className={`mt-4 flex h-14 w-full items-center justify-center rounded-full border-[1.6px] border-brand bg-canvas text-base font-semibold text-brand-ink transition-colors hover:bg-surface sm:w-[317px] ${
             checking ? "shimmer" : ""
           }`}
         >
@@ -299,35 +305,44 @@ function CheckEmailScreen() {
         </button>
       ) : null}
 
-      <div className="mt-6 flex flex-col items-start gap-3 text-sm font-medium">
+      <div aria-live="polite" className="mt-8 min-h-[3.5rem]">
+        {error ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        ) : notice ? (
+          <p className="text-sm text-ink-muted">{notice}</p>
+        ) : null}
+        {!timedOut ? (
+          <>
+            <p className="flex items-center gap-3 text-[15px] font-semibold text-ink">
+              <span
+                aria-hidden
+                className="size-[22px] shrink-0 animate-spin rounded-full border-[2.5px] border-brand-soft border-t-brand"
+              />
+              Waiting for verification
+            </p>
+            <p className="mt-2 text-[14px] leading-[21px] text-black/45">
+              Keep this page open. After you open the link, come back here.
+            </p>
+          </>
+        ) : null}
+      </div>
+
+      <div className="mt-8 border-t border-line-soft pt-6 text-sm text-ink-muted">
+        Didn&apos;t get the email?{" "}
         <button
           type="button"
           onClick={resend}
           disabled={cooldown > 0 || resending || saved === null}
-          className="text-brand transition-colors disabled:text-ink-faint"
+          className="font-medium text-brand transition-colors disabled:text-ink-faint"
         >
           {resending
             ? "Sending…"
             : cooldown > 0
-              ? `Send it again in ${cooldown}s`
-              : "Send it again"}
+              ? `Resend in ${cooldown}s`
+              : "Resend"}
         </button>
-        {/* "Change email" saves the answers again under the new address, so it needs
-            them - they are in this tab's sessionStorage until the claim. A closed tab
-            has lost them, and then the only way on is the quiz. */}
-        {hasAnswers ? (
-          <Link href={FLOW_B_PATHS.email} className="text-brand transition-colors hover:opacity-70">
-            Change email
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => startAgain(null)}
-            className="text-brand transition-colors hover:opacity-70"
-          >
-            Start again
-          </button>
-        )}
       </div>
     </div>
   );
