@@ -77,6 +77,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -157,18 +158,21 @@ describe("QuizFlow finishing the quiz", () => {
 
     it("sends a signed-out visitor in flow b to the email step", () => {
       window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
       finishWithAge("18-24", false);
       expect(destinations()).toStrictEqual(["/email"]);
     });
 
     it("keeps the signed-in shortcut in flow b: the number is already proved", () => {
       window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
       finishWithAge("18-24", true);
       expect(destinations()).toStrictEqual(["/calculating"]);
     });
 
     it("still turns away an under-18 answer in flow b", () => {
       window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
       finishWithAge("Under 18", false);
       expect(destinations()).toStrictEqual(["/not-eligible (full page, push)"]);
     });

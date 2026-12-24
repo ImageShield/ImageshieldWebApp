@@ -16,6 +16,7 @@ import {
   type SavedStatus,
 } from "@/lib/saved-answers";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
+import { FlowBOnly } from "./FlowBOnly";
 
 /** How often the link is asked about while the page is visible. */
 export const POLL_MS = 3_000;
@@ -35,7 +36,16 @@ export const RESEND_COOLDOWN_S = 30;
  * visible again (the visitor coming back from their mail). After 30 minutes it stops
  * asking by itself and offers a button that asks once.
  */
+/** The screen, for a browser in flow b only (see `FlowBOnly`). */
 export function CheckEmail() {
+  return (
+    <FlowBOnly>
+      <CheckEmailScreen />
+    </FlowBOnly>
+  );
+}
+
+function CheckEmailScreen() {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedAnswers | null>(null);
   const [hasAnswers, setHasAnswers] = useState(true);
@@ -75,10 +85,21 @@ export function CheckEmail() {
     [router, startAgain],
   );
 
+  /* False once the page has gone, so an answer that arrives later moves nobody
+     anywhere - "Change email" may have taken the visitor to /email meanwhile. */
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const check = useCallback(async () => {
     const current = readSaved();
     if (current === null) return startAgain(false);
     const result = await checkSaved(current.code);
+    if (!mounted.current) return;
     /* A failure to ask is not an answer: keep waiting, the next tick asks again. */
     if (result.ok) settle(result.status, current);
   }, [settle, startAgain]);
@@ -104,41 +125,62 @@ export function CheckEmail() {
     };
   }, [router]);
 
-  /* The polling. Runs only while the page is visible; a return to the page asks at
-     once. Stops for good after POLL_FOR_MS. */
+  /* The polling (QA F-05). One request at a time: a timer or a return to the page
+     that comes while a check is on the wire waits for it, and that check schedules
+     the next. Runs only while the page is visible - hiding it cancels the check
+     already scheduled - and a return to the page asks at once. Stops for good after
+     POLL_FOR_MS, and nothing outlives the page. */
   useEffect(() => {
     if (saved === null || timedOut) return;
     const startedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let inFlight = false;
     let live = true;
 
+    const stopTimer = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    };
+
     const schedule = () => {
+      stopTimer();
       if (!live || done.current) return;
       if (Date.now() - startedAt >= POLL_FOR_MS) {
         setTimedOut(true);
         return;
       }
       if (document.visibilityState !== "visible") return;
-      timer = setTimeout(async () => {
+      timer = setTimeout(() => {
         timer = null;
-        await check();
-        schedule();
+        void run();
       }, POLL_MS);
     };
 
-    const onVisible = () => {
-      if (document.visibilityState !== "visible" || !live) return;
-      if (timer !== null) clearTimeout(timer);
-      timer = null;
-      void check().then(schedule);
+    const run = async () => {
+      if (!live || inFlight) return;
+      inFlight = true;
+      try {
+        await check();
+      } finally {
+        inFlight = false;
+      }
+      schedule();
+    };
+
+    const onVisibility = () => {
+      if (!live) return;
+      if (document.visibilityState !== "visible") return stopTimer();
+      if (inFlight) return;
+      stopTimer();
+      void run();
     };
 
     schedule();
-    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       live = false;
-      if (timer !== null) clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      stopTimer();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [saved, timedOut, check]);
 
@@ -179,6 +221,7 @@ export function CheckEmail() {
       const current = readSaved();
       if (current === null) return startAgain(false);
       const result = await checkSaved(current.code);
+      if (!mounted.current) return;
       if (!result.ok) {
         setError("We couldn't check just now. Try again in a moment.");
         return;

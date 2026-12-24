@@ -13,7 +13,7 @@ import {
 } from "@/lib/saved-answers";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 
-type Stage = "idle" | "checking" | "unverified" | "ready" | "dismissed";
+type Stage = "idle" | "unverified" | "ready" | "dismissed";
 
 /* Nothing outside this component changes the code while it is mounted, so there is
    nothing to subscribe to: the snapshot is re-read on every render. */
@@ -48,14 +48,14 @@ export function ResumeGate({ children, hold = false }: { children: ReactNode; ho
     if (!hasCode || stage !== "idle") return;
     const saved = savedAnswersInPlay();
     if (saved === null) return;
+    /* No "checking" state set here: the stage is this effect's dependency, so setting
+       it ran the cleanup and the answer was thrown away - the gate held a blank page
+       for good (QA F-02). "idle" already holds the page while the check runs. */
     let live = true;
     Promise.resolve()
-      .then(() => {
-        if (live) setStage("checking");
-        return checkSaved(saved.code);
-      })
+      .then(() => (live ? checkSaved(saved.code) : null))
       .then((result) => {
-        if (!live) return;
+        if (!live || result === null) return;
         /* Couldn't ask (offline): offer to continue all the same - "Check your
            email" asks again, and sends them on from whatever it hears. */
         if (!result.ok || result.status === "unverified") return setStage("unverified");
@@ -105,7 +105,7 @@ export function ResumeGate({ children, hold = false }: { children: ReactNode; ho
     );
   }
 
-  if (hold && hasCode && (stage === "idle" || stage === "checking")) {
+  if (hold && hasCode && stage === "idle") {
     return (
       <p role="status" className="sr-only">
         Loading

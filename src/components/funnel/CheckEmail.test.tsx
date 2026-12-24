@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   window.localStorage.clear();
   window.sessionStorage.clear();
+  vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
   window.localStorage.setItem("imageshield.flow.v1", "b");
   writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "sam@gmail.com" });
   writeFunnel({ answers: { age: "18-24" } });
@@ -43,7 +44,38 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  setVisibility("visible");
 });
+
+let visibility: DocumentVisibilityState = "visible";
+Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+function setVisibility(next: DocumentVisibilityState) {
+  visibility = next;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+/** /check answers only when the test says so: a request still on the wire. */
+function holdChecks() {
+  const waiting: Array<(status: string) => void> = [];
+  fetchMock.mockImplementation((url: string) => {
+    if (!url.endsWith("/check")) throw new Error(`unexpected ${url}`);
+    return new Promise((done) => {
+      waiting.push((status) => done(new Response(JSON.stringify({ status }), { status: 200 })));
+    });
+  });
+  return {
+    inFlight: () => waiting.length,
+    answer: async (status = "unverified") => {
+      const next = waiting.shift();
+      await act(async () => {
+        next?.(status);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    },
+  };
+}
 
 async function mount() {
   render(<CheckEmail />);
@@ -52,6 +84,55 @@ async function mount() {
   });
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+describe("CheckEmail polling lifecycle (QA F-05)", () => {
+  it("one request at a time: coming back to the page during a check starts no second one", async () => {
+    const wire = holdChecks();
+    await mount();
+    await tick(POLL_MS);
+    expect(calls("/check")).toHaveLength(1);
+    await act(async () => {
+      setVisibility("hidden");
+      setVisibility("visible");
+      setVisibility("hidden");
+      setVisibility("visible");
+    });
+    expect(calls("/check")).toHaveLength(1);
+    await wire.answer();
+    await tick(POLL_MS);
+    await wire.answer();
+    await tick(POLL_MS);
+    await wire.answer();
+    await tick(POLL_MS);
+    /* One chain: one more check per interval, never two. */
+    expect(calls("/check")).toHaveLength(4);
+  });
+
+  it("stops asking while the page is hidden, including the check already scheduled", async () => {
+    await mount();
+    await act(async () => setVisibility("hidden"));
+    await tick(POLL_MS * 3);
+    expect(calls("/check")).toHaveLength(0);
+  });
+
+  it("does nothing with an answer that arrives after the page has gone", async () => {
+    const wire = holdChecks();
+    await mount();
+    await tick(POLL_MS);
+    cleanup();
+    await wire.answer("ready");
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it("asks no more once the page has gone", async () => {
+    await mount();
+    await tick(POLL_MS);
+    const before = calls("/check").length;
+    cleanup();
+    await tick(POLL_MS * 3);
+    expect(calls("/check")).toHaveLength(before);
+  });
+});
 
 describe("CheckEmail", () => {
   it("names the address and offers the right mail button, in a new tab", async () => {

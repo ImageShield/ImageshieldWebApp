@@ -1,6 +1,6 @@
 "use client";
 
-import { readFunnel, writeFunnel } from "./funnel-state";
+import { answersAlreadyScored, markAnswersScored, readFunnel, writeFunnel } from "./funnel-state";
 import { callAsUser, ApiFailure } from "./api-client";
 import { hasSession } from "./browser-session";
 import { declaresMinor, validateAnswers } from "./quiz";
@@ -100,6 +100,7 @@ export async function submitAnswers(): Promise<SubmitOutcome> {
       body: { quiz_version: live.quiz_version, answers: parsed.answers },
     });
     cachedEnvelope = envelope;
+    markAnswersScored();
   } catch (error) {
     if (error instanceof ApiFailure) {
       if (error.status === 401) {
@@ -157,10 +158,12 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
     cachedEnvelope = result.envelope;
     setEmailNotice(result.emailResult);
     finishSaved();
+    markAnswersScored();
     return { ok: true };
   }
   if (result.reason === "done") {
     finishSaved();
+    markAnswersScored();
     return { ok: true };
   }
   if (result.reason === "retake") {
@@ -174,6 +177,19 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
 /** Declines the replace: the account keeps the answers it had. */
 export function keepEarlierAnswers(): void {
   finishSaved();
+  /* The answers in this tab were turned down: they must never be posted after this,
+     least of all by Back from /score landing on /calculating (QA F-03). */
+  markAnswersScored();
+}
+
+/**
+ * Whether /calculating should skip the write and go straight to the score: signed in,
+ * and this tab's answers are exactly the ones already settled. Back from /score lands
+ * here, and posting again would duplicate the response - or, after "keep my earlier
+ * answers", replace the answers the visitor chose to keep (QA F-03, P-01).
+ */
+export function alreadySettled(): boolean {
+  return hasSession() && answersAlreadyScored();
 }
 
 function finishSaved(): void {

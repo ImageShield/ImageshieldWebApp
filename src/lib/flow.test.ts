@@ -55,8 +55,48 @@ describe("with the split switched off", () => {
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
-  it("still lets ?flow=b force flow b for testing, and keeps it", () => {
-    expect(currentFlow("?flow=b", () => 0.1)).toBe("b");
-    expect(currentFlow("", () => 0.1)).toBe("b");
+  /* QA F-01: off is a kill switch. A leaked tester link must not put a real visitor
+     into flow b, and switching off must take back everyone already in it. */
+  it("ignores ?flow=b: the URL can't turn flow b on", () => {
+    expect(currentFlow("?flow=b", () => 0.1)).toBe("a");
+    expect(currentFlow("", () => 0.1)).toBe("a");
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("ignores a stored b, so switching off moves those visitors back to flow a", () => {
+    window.localStorage.setItem(KEY, "b");
+    expect(currentFlow("", () => 0.9)).toBe("a");
+    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
+  });
+
+  it("leaves the stored assignment alone, so switching back on returns each visitor to theirs", () => {
+    window.localStorage.setItem(KEY, "b");
+    currentFlow("?flow=a", () => 0.1);
+    expect(window.localStorage.getItem(KEY)).toBe("b");
+  });
+});
+
+/* QA F-06: flow b keeps its progress in localStorage. Where that can't be kept, flow
+   b can only dead-end, so the browser is in flow a. */
+describe("without working localStorage", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is flow a when localStorage throws, even with ?flow=b", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(currentFlow("", () => 0.9)).toBe("a");
+    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
+  });
+
+  it("is flow a when the pick can't be stored, rather than a fresh pick on every call", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    expect(currentFlow("", () => 0.9)).toBe("a");
+    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
+    expect(currentFlow("", () => 0.9)).toBe("a");
   });
 });

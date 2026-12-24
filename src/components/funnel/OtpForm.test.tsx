@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
 });
 
@@ -103,6 +104,7 @@ describe("OtpForm", () => {
        the quiz before whether to replace them, so this screen doesn't skip it. */
     it("sends flow b on to claim the saved answers, even for an account with a score", async () => {
       window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
       writeSaved({ code: "rc", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "s@x.co" });
       writeFunnel({ phone: "+15551230000", answers: {}, challengeId: "ch_123", contact: { firstName: "Sam", ageConfirmed: true } });
       mockVerifyOtp.mockResolvedValue({ ok: true, quizAlreadyTaken: true });
@@ -116,6 +118,7 @@ describe("OtpForm", () => {
 
     it("points flow b's 'different number' back at the score screen", async () => {
       window.localStorage.setItem("imageshield.flow.v1", "b");
+      vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
       writeSaved({ code: "rc", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "s@x.co" });
       writeFunnel({ phone: "+15551230000", answers: {}, challengeId: "ch_123" });
       render(<OtpForm />);

@@ -16,12 +16,18 @@
  * parameter is gone by the next screen. Never put either in a link sent to people - it
  * would move them out of the group chance put them in.
  *
- * THE SWITCH. The random split runs only when `NEXT_PUBLIC_SIGNUP_AB_TEST` is "on" at
- * build time. Off (or unset), every visitor is in flow a and nothing is stored for
- * them, so switching the test on later still splits them fresh; `?flow=b` works either
- * way, for testing. It is off by default because flow b depends on backend routes
- * (`/v1/quiz/saved-answers/*`) that must be live before any real visitor is sent there
- * - and a push to main deploys to production.
+ * THE SWITCH. Flow b exists only when `NEXT_PUBLIC_SIGNUP_AB_TEST` is "on" at build
+ * time. Off (or unset) is a kill switch: every visitor is in flow a, whatever their
+ * browser stored while the test ran and whatever `?flow=` says (QA F-01). What is
+ * stored is left alone, so switching the test back on returns each visitor to their
+ * own flow, and nothing is stored for new visitors, so they are split fresh. It is off
+ * by default because flow b depends on backend routes (`/v1/quiz/saved-answers/*`)
+ * that must be live before any real visitor is sent there - and a push to main
+ * deploys to production. Testing flow b therefore needs a build with the switch on.
+ *
+ * NO STORAGE, NO FLOW B. Flow b keeps its place (the resume code) in localStorage. A
+ * browser that can't keep this flow in localStorage can't keep that either, so it is
+ * in flow a rather than one that dead-ends after the email (QA F-06).
  */
 export type Flow = "a" | "b";
 
@@ -32,56 +38,55 @@ export function splitRunning(): boolean {
 
 const KEY = "imageshield.flow.v1";
 
-/* Holds the flow when localStorage can't (private mode, quota), for this page's life. */
-let inMemory: Flow | null = null;
-
 const isFlow = (value: unknown): value is Flow => value === "a" || value === "b";
 
-function readStored(): Flow | null {
+/** What is stored: a flow, nothing, or `unavailable` when localStorage refuses to be read. */
+function readStored(): Flow | null | "unavailable" {
   try {
     const value = window.localStorage.getItem(KEY);
     return isFlow(value) ? value : null;
   } catch {
-    // Unavailable: what this page held, if anything.
-    return inMemory;
+    return "unavailable";
   }
 }
 
-function store(flow: Flow): void {
-  inMemory = flow;
+/** Stores the flow and reads it back: true only if it will still be there next screen. */
+function store(flow: Flow): boolean {
   try {
     window.localStorage.setItem(KEY, flow);
+    return window.localStorage.getItem(KEY) === flow;
   } catch {
-    // The flow holds for this page only; a reload may pick again.
+    return false;
   }
 }
 
-/** `?flow=a|b`, case-insensitive, or null. */
+/** Whether the URL forces a flow. Case and surrounding space are ignored. */
 export function forcedFlow(search: string): Flow | null {
   const value = new URLSearchParams(search).get("flow")?.trim().toLowerCase();
   return isFlow(value) ? value : null;
 }
 
 /**
- * This browser's flow, assigning one if it has none and the split is running. The
- * address bar's `?flow=` wins and replaces what is stored. Server render has no storage
- * and gets `a`, which no screen acts on: every caller runs in an effect or an event
- * handler.
+ * This browser's flow. Always `a` with the split off or without localStorage. With it
+ * running: the address bar's `?flow=` wins and replaces what is stored, then what is
+ * stored, then a fresh 50/50 pick - and `b` only if it could be stored. Server render
+ * has no storage and gets `a`, which no screen acts on: every caller runs in an effect,
+ * an event handler or a client snapshot.
  */
 export function currentFlow(
   search: string = typeof window === "undefined" ? "" : window.location.search,
   random: () => number = Math.random,
 ): Flow {
   if (typeof window === "undefined") return "a";
+  if (!splitRunning()) return "a";
+  const stored = readStored();
+  if (stored === "unavailable") return "a";
   const forced = forcedFlow(search);
   if (forced !== null) {
-    if (readStored() !== forced) store(forced);
-    return forced;
+    if (stored === forced) return forced;
+    return store(forced) ? forced : "a";
   }
-  const stored = readStored();
   if (stored !== null) return stored;
-  if (!splitRunning()) return "a";
   const picked: Flow = random() < 0.5 ? "a" : "b";
-  store(picked);
-  return picked;
+  return store(picked) ? picked : "a";
 }

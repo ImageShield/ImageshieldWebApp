@@ -18,6 +18,7 @@ import { bandLabel, riskLevelOf, type RiskLevel, type Score } from "@/lib/score"
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { ScoreGauge } from "./ScoreGauge";
 import { ScoreScale } from "./ScoreScale";
+import { FlowBOnly } from "@/components/funnel/FlowBOnly";
 
 const RISK_WORD: Record<RiskLevel, string> = {
   high: "text-risk-high",
@@ -43,7 +44,16 @@ type State =
  * Asks `POST /v1/quiz/saved-answers/score` on every visit - the API stores the preview
  * nowhere, so a return visit gets the same number again.
  */
+/** The screen, for a browser in flow b only (see `FlowBOnly`). */
 export function ScorePreview() {
+  return (
+    <FlowBOnly>
+      <ScorePreviewScreen />
+    </FlowBOnly>
+  );
+}
+
+function ScorePreviewScreen() {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);

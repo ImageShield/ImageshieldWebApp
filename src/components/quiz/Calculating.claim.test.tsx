@@ -49,6 +49,7 @@ const ENVELOPE = { response_id: "r1", score: null, scope_note: "note", email_res
 beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem("imageshield.flow.v1", "b");
+  vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
   writeSaved({
     code: "rc-1",
     expiresAt: "2099-01-01T00:00:00.000Z",
@@ -63,6 +64,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
   vi.unstubAllGlobals();
 });

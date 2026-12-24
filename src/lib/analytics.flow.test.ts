@@ -25,6 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   document.cookie = "imageshield_consent=; Max-Age=0; Path=/";
 });
@@ -32,6 +33,7 @@ afterEach(() => {
 describe("the flow on every event", () => {
   it.each(["a", "b"])("carries flow %s on quiz events, score_shown and the steps", (flow) => {
     window.localStorage.setItem("imageshield.flow.v1", flow);
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     trackStart(definitionOf("likeness-health-v11"), "age");
     trackStep("details_submitted");
     trackScoreShown();
@@ -44,6 +46,7 @@ describe("the flow on every event", () => {
 
   it("clears flow between pushes, like every other field", () => {
     window.localStorage.setItem("imageshield.flow.v1", "b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     trackStep("email_verified");
     const layer = (window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer!;
     expect(layer.at(-1)).toHaveProperty("flow", undefined);
@@ -53,6 +56,7 @@ describe("the flow on every event", () => {
 describe("the step events", () => {
   it("carries nothing but the event, the flow and attribution", () => {
     window.localStorage.setItem("imageshield.flow.v1", "b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     trackStep("score_preview_shown");
     expect(events()).toStrictEqual([
       { event: "score_preview_shown", flow: "b", page_variant: "direct" },
@@ -61,6 +65,7 @@ describe("the step events", () => {
 
   it("counts each step once per tab", () => {
     window.localStorage.setItem("imageshield.flow.v1", "b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     trackStep("email_verified");
     trackStep("email_verified");
     trackStep("code_verified");
@@ -70,6 +75,7 @@ describe("the step events", () => {
 
   it("never carries the resume code, the email or the name", () => {
     window.localStorage.setItem("imageshield.flow.v1", "b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     writeSaved({
       code: "secret-resume-code",
       expiresAt: "2099-01-01T00:00:00.000Z",

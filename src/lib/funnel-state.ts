@@ -62,6 +62,11 @@ export type FunnelState = {
     marketingEmailOptIn: boolean;
   };
   lastStep?: FunnelStep;
+  /** The answers the account now has on record - posted, claimed, or set aside with
+   *  "keep my earlier answers" - as `answersKey` writes them. /calculating reached
+   *  again with the same answers (Back from /score) posts nothing (QA F-03); answers
+   *  changed since are posted as before. */
+  scoredAnswers?: string;
 };
 
 const EMPTY: FunnelState = { answers: {} };
@@ -100,6 +105,22 @@ export function writeFunnel(patch: Partial<FunnelState>): FunnelState {
   }
   for (const listener of listeners) listener();
   return next;
+}
+
+/** One string per set of answers, whatever order the keys were written in. */
+export function answersKey(answers: FunnelState["answers"]): string {
+  return JSON.stringify(Object.keys(answers).sort().map((key) => [key, answers[key]]));
+}
+
+/** Notes this tab's answers as settled: on record, or deliberately not used. */
+export function markAnswersScored(): void {
+  writeFunnel({ scoredAnswers: answersKey(readFunnel().answers) });
+}
+
+/** Whether this tab's answers are the ones already settled - so not to be posted again. */
+export function answersAlreadyScored(): boolean {
+  const { answers, scoredAnswers } = readFunnel();
+  return Object.keys(answers).length > 0 && scoredAnswers === answersKey(answers);
 }
 
 /**

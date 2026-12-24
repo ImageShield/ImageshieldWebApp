@@ -8,10 +8,17 @@ import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
 import { readFunnel, writeFunnel } from "@/lib/funnel-state";
 import { leaveForNotEligible } from "@/lib/not-eligible";
 import { declaresMinor, quizIncomplete, validateAnswers } from "@/lib/quiz";
-import { readSaved, saveAnswers, writeSaved } from "@/lib/saved-answers";
+import {
+  canKeepSaved,
+  readSaved,
+  saveAnswers,
+  STORAGE_BLOCKED_MESSAGE,
+  writeSaved,
+} from "@/lib/saved-answers";
 import { invalidateQuizDefinition, useQuizDefinition } from "@/lib/use-quiz-definition";
 import { ConsentCheckbox, Field, FIELD, FIELD_PL } from "./fields";
 import { ContactCard, Envelope } from "./icons";
+import { FlowBOnly } from "./FlowBOnly";
 
 /**
  * Flow b's first step after the quiz: first and last name, email, and an unticked
@@ -27,7 +34,16 @@ import { ContactCard, Envelope } from "./icons";
  * Also the "Change email" screen: reached again from "Check your email", it is filled
  * with the names already given, and saving replaces the code this browser holds.
  */
+/** The screen, for a browser in flow b only (see `FlowBOnly`). */
 export function EmailForm() {
+  return (
+    <FlowBOnly>
+      <EmailFormScreen />
+    </FlowBOnly>
+  );
+}
+
+function EmailFormScreen() {
   const router = useRouter();
   const ids = useId();
 
@@ -101,6 +117,13 @@ export function EmailForm() {
       return;
     }
 
+    /* The code that follows the visitor to Check your email lives in localStorage.
+       Without it they would be sent on to a page with nothing to wait for (QA F-06):
+       say so here, before anything is saved or emailed. */
+    if (!canKeepSaved()) {
+      setError(STORAGE_BLOCKED_MESSAGE);
+      return;
+    }
     const { details } = parsed;
     setSending(true);
     setError(null);
@@ -126,12 +149,16 @@ export function EmailForm() {
       }
 
       /* Replaces any earlier code: a "Change email" starts a new one. */
-      writeSaved({
+      const kept = writeSaved({
         code: result.code,
         expiresAt: result.expiresAt,
         firstName: details.firstName,
         email: details.email,
       });
+      if (!kept) {
+        setError(STORAGE_BLOCKED_MESSAGE);
+        return;
+      }
       writeFunnel({
         savedDetails: { lastName: details.lastName, marketingEmailOptIn: marketing },
       });

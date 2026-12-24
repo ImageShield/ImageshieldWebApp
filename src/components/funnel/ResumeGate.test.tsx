@@ -15,6 +15,7 @@ const answerCheck = (status: string) =>
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
   window.localStorage.setItem("imageshield.flow.v1", "b");
   writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "sam@example.com" });
   nav.push.mockReset();
@@ -25,9 +26,57 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const QUIZ = <p>the quiz</p>;
+
+/* The check answered after a real network's delay rather than in the same microtask:
+   the case the instant mocks above never reached (QA F-02). */
+const answerCheckLater = (status: string, ms = 30) =>
+  fetchMock.mockImplementation(
+    () =>
+      new Promise((done) =>
+        setTimeout(() => done(new Response(JSON.stringify({ status }), { status: 200 })), ms),
+      ),
+  );
+
+describe("ResumeGate when the check takes a moment (QA F-02)", () => {
+  it.each(["unverified", "ready"])(
+    "/quiz/questions (held): a %s code ends on Welcome back, not a blank page",
+    async (status) => {
+      answerCheckLater(status);
+      render(<ResumeGate hold>{QUIZ}</ResumeGate>);
+      expect(
+        await screen.findByRole("button", { name: "Continue where you left off" }, { timeout: 1000 }),
+      ).toBeTruthy();
+      expect(screen.queryByRole("status")).toBeNull();
+    },
+  );
+
+  it("/quiz (not held): shows the landing page, then offers to continue", async () => {
+    answerCheckLater("unverified");
+    render(<ResumeGate>{QUIZ}</ResumeGate>);
+    expect(screen.getByText("the quiz")).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Continue where you left off" }, { timeout: 1000 }),
+    ).toBeTruthy();
+  });
+
+  it("a gone code shows the quiz after the check, and the code is dropped", async () => {
+    answerCheckLater("gone");
+    render(<ResumeGate hold>{QUIZ}</ResumeGate>);
+    expect(await screen.findByText("the quiz", undefined, { timeout: 1000 })).toBeTruthy();
+    expect(readSaved()).toBeNull();
+  });
+
+  it("asks the API once", async () => {
+    answerCheckLater("unverified");
+    render(<ResumeGate hold>{QUIZ}</ResumeGate>);
+    await screen.findByRole("button", { name: "Continue where you left off" }, { timeout: 1000 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("ResumeGate", () => {
   it("offers to continue to Check your email while the link is unopened", async () => {

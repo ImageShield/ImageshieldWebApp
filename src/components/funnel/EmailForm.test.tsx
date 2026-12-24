@@ -34,6 +34,7 @@ const replyOnce = (status: number, body: unknown) =>
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
   window.localStorage.setItem("imageshield.flow.v1", "b");
   writeFunnel({ quizVersion: "test-v1", answers: { age: "18-24", gender: "Female" }, savedDetails: undefined });
   nav.push.mockReset();
@@ -47,6 +48,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 function fill(email = "sam@example.com") {
@@ -55,6 +58,27 @@ function fill(email = "sam@example.com") {
   fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
 }
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "See my score" }));
+
+/* QA F-06: the code can't be kept on this device (storage full or refused). The
+   visitor is told so on this screen; no email goes out that this tab could never
+   follow up, and nothing moves them on to a Check your email page with no code. */
+describe("EmailForm when this device can't keep the saved answers", () => {
+  it("says so, sends nothing and stays", async () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key.startsWith("imageshield.saved-answers")) throw new DOMException("full", "QuotaExceededError");
+      return setItem.call(this, key, value);
+    });
+    render(<EmailForm />);
+    fill();
+    submit();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/browser/i);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("saved-answers"))).toHaveLength(0);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+});
 
 describe("EmailForm (flow b)", () => {
   it("asks for no phone and has no 18+ or SMS boxes", () => {

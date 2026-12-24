@@ -81,13 +81,34 @@ export function readSaved(now: number = Date.now()): SavedAnswers | null {
   return parsed;
 }
 
-export function writeSaved(saved: SavedAnswers): void {
+/** Keeps the code on this device. False when it can't be kept (storage full or refused). */
+export function writeSaved(saved: SavedAnswers): boolean {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(saved));
+    return true;
   } catch {
-    // Unavailable: the flow carries on in this tab, but cannot be resumed later.
+    return false;
   }
 }
+
+/**
+ * Whether this device can keep a code at all - asked before the answers are saved, so
+ * no email goes out that this browser could never follow up (QA F-06). Writes and
+ * removes a throwaway key under the same prefix.
+ */
+export function canKeepSaved(): boolean {
+  try {
+    window.localStorage.setItem(`${KEY}.probe`, "1");
+    window.localStorage.removeItem(`${KEY}.probe`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** For when the device can't keep the code. Shown on the email screen; nothing is sent. */
+export const STORAGE_BLOCKED_MESSAGE =
+  "Your browser isn't letting this site save your progress, which this step needs. Allow cookies and site data for this site, then try again.";
 
 /** Forgets the code, the name, the email and the HubSpot mark together. */
 export function dropSaved(): void {

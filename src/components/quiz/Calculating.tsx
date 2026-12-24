@@ -10,6 +10,7 @@ import { readFunnel } from "@/lib/funnel-state";
 import { quizIncomplete } from "@/lib/quiz";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
 import {
+  alreadySettled,
   claimSavedAnswers,
   type ClaimOutcome,
   keepEarlierAnswers,
@@ -141,6 +142,13 @@ export function Calculating() {
 
     /* Flow b claims, and needs neither the definition nor the answers in this tab: a
        visitor back on another day has neither, and the API has both. */
+    /* Back from /score: these answers are already on record (or were turned down).
+       Nothing to write - back to the score, replacing this screen (QA F-03). */
+    if (!started.current && savedAnswersInPlay() === null && alreadySettled()) {
+      started.current = true;
+      router.replace(STEP_PATHS.score);
+      return;
+    }
     if (!started.current && savedAnswersInPlay() !== null) {
       started.current = true;
       mode.current = "claim";
