@@ -16,6 +16,7 @@ import {
   type SavedStatus,
 } from "@/lib/saved-answers";
 import { noteRestart, type RestartReason } from "@/lib/restart-notice";
+import { useInDemo } from "@/lib/demo/use-in-demo";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { FlowBOnly } from "./FlowBOnly";
 import { Envelope } from "./icons";
@@ -102,6 +103,8 @@ function CheckEmailScreen() {
   }, []);
 
   const check = useCallback(async () => {
+    /* Already leaving: asking again would find nothing saved and note a second reason. */
+    if (done.current) return;
     const current = readSaved();
     if (current === null) return startAgain("expired");
     const result = await checkSaved(current.code);
@@ -181,7 +184,10 @@ function CheckEmailScreen() {
       void run();
     };
 
-    schedule();
+    /* The first check is made now, not after the first interval: a visitor who has
+       already opened the link should not have to sit through a wait to be told so. */
+    if (document.visibilityState === "visible") void run();
+    else schedule();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       live = false;
@@ -244,6 +250,9 @@ function CheckEmailScreen() {
 
   const email = saved?.email ?? "";
   const provider = email ? mailProviderFor(email) : null;
+  /* In a demo nothing was emailed: the sample API's inbox holds the link, so the button
+     that would open the visitor's webmail opens that instead. */
+  const demo = useInDemo();
 
   return (
     <div className="mt-7">
@@ -275,7 +284,20 @@ function CheckEmailScreen() {
       </div>
 
       <div className="mt-5">
-        {provider ? (
+        {demo ? (
+          <a
+            href="/demo/inbox"
+            target="_blank"
+            /* Not noopener: a tab opened with an opener starts with a copy of this tab's
+               session storage, which holds the quiz answers. Without them the "Back to
+               the quiz" link in the inbox lands on a page that has lost the quiz and
+               offers "Start again" in place of "Change email". Same site, demo only. */
+            rel="opener"
+            className="flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
+          >
+            Open Inbox
+          </a>
+        ) : provider ? (
           <a
             href={provider.href}
             target="_blank"

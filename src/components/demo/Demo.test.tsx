@@ -54,10 +54,20 @@ describe("DemoBanner", () => {
     expect(inDemo()).toBe(false);
     expect(assign).toHaveBeenCalledWith("/");
   });
+
+  it("closes the strip and stays in the demo", () => {
+    startDemo("a");
+    const { container } = render(<DemoBanner />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close demo banner" }));
+    expect(container.innerHTML).toBe("");
+    expect(inDemo()).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+  });
 });
 
 describe("DemoInbox", () => {
-  it("verifies flow b's email from the inbox, and offers the follow-up link", async () => {
+  it("verifies flow b's email from the inbox, and shows no follow-up email", async () => {
     startDemo("b");
     const answers = Object.fromEntries(quiz.questions.map((q) => [q.key, q.options[1]]));
     const { resume_code } = await call<{ resume_code: string }>("POST", "/v1/quiz/saved-answers", {
@@ -65,13 +75,15 @@ describe("DemoInbox", () => {
     });
     render(<DemoInbox />);
 
-    expect(screen.getByRole("link", { name: "Continue" }).getAttribute("href")).toMatch(
-      /^\/continue\?t=[0-9a-f]{32}$/,
-    );
+    expect(screen.queryByText("Come back and finish")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Continue" })).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Verify my email address" }));
     });
     expect(screen.getByRole("status").textContent).toContain("Email verified.");
+    expect(screen.getByRole("link", { name: "Back to the quiz" }).getAttribute("href")).toBe(
+      "/preview",
+    );
     const { status } = await call<{ status: string }>("POST", "/v1/quiz/saved-answers/check", {
       body: { resume_code },
     });

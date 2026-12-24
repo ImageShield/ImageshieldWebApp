@@ -312,6 +312,11 @@ export function Calculating() {
     );
   }
 
+  return <CalculatingLoader />;
+}
+
+/** The spinning ring around the shield. Flow b's preview waits behind it too. */
+export function CalculatingLoader() {
   return (
     <div role="status" className="flex flex-col items-center">
       <div className="relative flex size-24 items-center justify-center">

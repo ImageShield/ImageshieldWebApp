@@ -32,7 +32,9 @@ const BUTTON =
 export function DemoInbox() {
   const demo = useInDemo();
   const raw = useDemoDbRaw();
-  const messages = useMemo(() => outboxOf(raw), [raw]);
+  /* The follow-up ("Come back and finish") emails are not shown: the demo's inbox holds
+     the texts and the verification email, the ones a visitor acts on as they go. */
+  const messages = useMemo(() => outboxOf(raw).filter((m) => m.kind !== "continue"), [raw]);
   const [opened, setOpened] = useState<Record<string, "verified" | "expired">>({});
 
   if (!demo) {
@@ -70,52 +72,51 @@ export function DemoInbox() {
                 <span className="font-mono tracking-[0.15em] text-brand-bright">{m.code}</span>
               </p>
             </>
-          ) : m.kind === "verify" ? (
+          ) : (
             <>
               <p className={META}>
                 Email to <b>{m.to}</b> · {time(m.at)}
               </p>
               <p className="mt-1 text-base font-bold text-ink">
-                Verify your email address for ImageShield
+                {opened[m.token] === "verified"
+                  ? "Verified"
+                  : "Verify your email address for ImageShield"}
               </p>
               {opened[m.token] === undefined ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpened((was) => ({ ...was, [m.token]: verifyDemoEmail(m.token) }))
-                  }
+                  onClick={() => {
+                    /* Verified first, and only the answer goes into state: opening the
+                       link saves to the demo's records, which tells the banner to
+                       update, and React forbids that from inside a state updater. */
+                    const result = verifyDemoEmail(m.token);
+                    setOpened((was) => ({ ...was, [m.token]: result }));
+                  }}
                   className={`${BUTTON} bg-brand text-ink-inverse hover:bg-cta`}
                 >
                   Verify my email address
                 </button>
               ) : (
-                <p role="status" className="mt-3 text-sm text-ink-body">
-                  {opened[m.token] === "verified"
-                    ? "Email verified. Go back to the page where you took the quiz to see your score."
-                    : "This link has expired. Go back to the quiz page to get a new one."}{" "}
+                <>
+                  <p role="status" className="mt-3 text-sm text-ink-body">
+                    {opened[m.token] === "verified"
+                      ? "Email verified. Go back to the page where you took the quiz to see your score."
+                      : "This link has expired. Go back to the quiz page to get a new one."}
+                  </p>
+                  {/* Verified: straight to the score, past "Check your email". An
+                      expired link goes back there, where a new one can be sent. */}
                   <Link
-                    href={FLOW_B_PATHS.checkEmail}
-                    className="font-semibold text-brand underline underline-offset-2"
+                    href={
+                      opened[m.token] === "verified"
+                        ? FLOW_B_PATHS.preview
+                        : FLOW_B_PATHS.checkEmail
+                    }
+                    className={`${BUTTON} bg-brand text-ink-inverse hover:bg-cta`}
                   >
                     Back to the quiz
                   </Link>
-                </p>
+                </>
               )}
-            </>
-          ) : (
-            <>
-              <p className={META}>
-                Follow-up email to <b>{m.to}</b> · {time(m.at)} · the link works once
-              </p>
-              <p className="mt-1 text-base font-bold text-ink">Come back and finish</p>
-              <a
-                href={`${FLOW_B_PATHS.continue}?t=${m.token}`}
-                target="_blank"
-                rel="noreferrer"
-                className={`${BUTTON} border-[1.5px] border-brand-bright text-brand hover:bg-canvas-tint`}
-              >
-                Continue
-              </a>
             </>
           )}
         </li>

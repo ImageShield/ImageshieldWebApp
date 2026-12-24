@@ -23,6 +23,7 @@ import { ScoreGauge } from "./ScoreGauge";
 import { WARM_CARD } from "./ScoreResult";
 import { ScoreScale } from "./ScoreScale";
 import { FlowBOnly } from "@/components/funnel/FlowBOnly";
+import { CalculatingLoader } from "@/components/quiz/Calculating";
 
 const RISK_WORD: Record<RiskLevel, string> = {
   high: "text-risk-high",
@@ -131,9 +132,9 @@ function ScorePreviewScreen() {
     return (
       <main className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-canvas-tint px-5 text-center">
         <SiteHeader />
-        <ShieldMark monotone className="w-[37px] text-brand" />
         {state.kind === "failed" ? (
           <>
+            <ShieldMark monotone className="w-[37px] text-brand" />
             <h1 className="mt-8 max-w-[420px] text-2xl leading-9 font-bold text-ink">
               We couldn&apos;t load your score just now
             </h1>
@@ -152,10 +153,7 @@ function ScorePreviewScreen() {
             </button>
           </>
         ) : (
-          <h1 role="status" className="mt-8 max-w-[320px] text-2xl leading-9 font-bold text-ink">
-            Loading your Likeness Health Score
-            <sup className="align-[6px] text-[0.65em]">®</sup>
-          </h1>
+          <CalculatingLoader />
         )}
       </main>
     );

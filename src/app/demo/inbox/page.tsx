@@ -11,7 +11,7 @@ export default function DemoInboxPage() {
   return (
     <FunnelShell
       title="Demo inbox"
-      subtitle="What the real service would have emailed or texted during this demo. Nothing was sent."
+      subtitle="What the real service would have emailed or texted during this demo."
     >
       <DemoInbox />
     </FunnelShell>

@@ -82,6 +82,8 @@ async function mount() {
   await act(async () => {
     await Promise.resolve();
   });
+  /* The first check is made at once. */
+  await act(() => vi.advanceTimersByTimeAsync(0));
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
@@ -89,6 +91,7 @@ describe("CheckEmail polling lifecycle (QA F-05)", () => {
   it("one request at a time: coming back to the page during a check starts no second one", async () => {
     const wire = holdChecks();
     await mount();
+    expect(calls("/check")).toHaveLength(1);
     await tick(POLL_MS);
     expect(calls("/check")).toHaveLength(1);
     await act(async () => {
@@ -110,9 +113,11 @@ describe("CheckEmail polling lifecycle (QA F-05)", () => {
 
   it("stops asking while the page is hidden, including the check already scheduled", async () => {
     await mount();
+    const asked = calls("/check").length;
+    expect(asked).toBe(1);
     await act(async () => setVisibility("hidden"));
     await tick(POLL_MS * 3);
-    expect(calls("/check")).toHaveLength(0);
+    expect(calls("/check")).toHaveLength(asked);
   });
 
   it("does nothing with an answer that arrives after the page has gone", async () => {
@@ -151,10 +156,9 @@ describe("CheckEmail", () => {
     expect(screen.getByText("Open the email from ImageShield in your inbox.")).toBeTruthy();
   });
 
-  it("asks every 3 seconds, and shows the score once the link is opened", async () => {
+  it("asks at once, then every 3 seconds, and shows the score once the link is opened", async () => {
     statuses = ["unverified", "ready"];
     await mount();
-    await tick(POLL_MS);
     expect(calls("/check")).toHaveLength(1);
     expect(nav.replace).not.toHaveBeenCalled();
     await tick(POLL_MS);
@@ -163,8 +167,9 @@ describe("CheckEmail", () => {
   });
 
   it("asks at once when the page becomes visible again", async () => {
-    statuses = ["ready"];
+    statuses = ["unverified", "ready"];
     await mount();
+    expect(nav.replace).not.toHaveBeenCalled();
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await Promise.resolve();
