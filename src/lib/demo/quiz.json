@@ -1,0 +1,79 @@
+{
+  "_readme": [
+    "A copy of tools/dev-api/quiz.json (a real GET /v1/quiz capture, likeness-health-v17),",
+    "for demo mode only: src/lib/demo/demo-api.ts serves it while the real API is unavailable.",
+    "Served as quiz_version and questions, nothing else."
+  ],
+  "quiz_version": "likeness-health-v17",
+  "questions": [
+    {
+      "key": "age",
+      "prompt": "What's your age?",
+      "scored": true,
+      "options": [
+        "Under 18",
+        "18-24",
+        "25-34",
+        "35-54",
+        "55+"
+      ]
+    },
+    {
+      "key": "gender",
+      "prompt": "What's your gender?",
+      "scored": true,
+      "options": [
+        "Female",
+        "Male",
+        "Non-Binary",
+        "Prefer not to say"
+      ]
+    },
+    {
+      "key": "platforms",
+      "multi": true,
+      "prompt": "Which platforms do you use?",
+      "scored": true,
+      "options": [
+        "X (Twitter)",
+        "Snapchat",
+        "Instagram",
+        "Facebook",
+        "TikTok",
+        "YouTube"
+      ],
+      "required": false
+    },
+    {
+      "key": "prior_misuse",
+      "prompt": "Have your photos or likeness ever been misused before (that you know of)?",
+      "scored": true,
+      "options": [
+        "No known incidents",
+        "Once or twice",
+        "Repeated pattern"
+      ]
+    },
+    {
+      "key": "posting_volume",
+      "prompt": "How often do you post new images of yourself?",
+      "scored": true,
+      "options": [
+        "Rarely (less than once a month)",
+        "Around once a month",
+        "Weekly",
+        "Daily or multiple times a day"
+      ]
+    },
+    {
+      "key": "q_il8uju",
+      "prompt": "How do you monitor how your face, your likeness is used online?",
+      "scored": true,
+      "options": [
+        "I don’t have a way to monitor my likeness",
+        "I rely on friends and family to tell me what they've seen",
+        "I subscribe to a likeness detection/monitoring service"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "./demo/demo";
 import type { QuizDefinition } from "./quiz";
 
 /**
@@ -28,7 +29,7 @@ function apiBaseUrl(): string {
 }
 
 async function fetchDefinition(): Promise<QuizDefinition> {
-  const response = await fetch(`${apiBaseUrl()}/v1/quiz`, {
+  const response = await apiFetch(`${apiBaseUrl()}/v1/quiz`, {
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {

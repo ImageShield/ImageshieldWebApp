@@ -1,6 +1,7 @@
 "use client";
 
 import { readConsent } from "./consent";
+import { inDemo } from "./demo/demo";
 
 /** The HubSpot account imageshield.com runs. */
 export const HUBSPOT_PORTAL_ID = "20495177";
@@ -41,6 +42,8 @@ export async function submitEmailForm(fields: {
   email: string;
 }): Promise<boolean> {
   if (!emailFormConfigured()) return false;
+  /* A demo's address is made up for the demo: HubSpot is not told about it. */
+  if (inDemo()) return false;
   if (readConsent()?.marketing !== true) return false;
 
   const hutk = hubspotUtk();

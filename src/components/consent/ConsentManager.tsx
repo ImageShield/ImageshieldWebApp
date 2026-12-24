@@ -11,6 +11,7 @@ import {
   useConsent,
   writeConsent,
 } from "@/lib/consent";
+import { useInDemo } from "@/lib/demo/use-in-demo";
 import { ConsentBanner } from "./ConsentBanner";
 import { TrackingScripts } from "./TrackingScripts";
 
@@ -34,6 +35,8 @@ import { TrackingScripts } from "./TrackingScripts";
  */
 export function ConsentManager({ children }: { children: ReactNode }) {
   const consent = useConsent();
+  /* No tag manager, Pixel or HubSpot in a demo: its visits are sample data. */
+  const demo = useInDemo();
   const [managing, setManaging] = useState(false);
   const decided = consent === PENDING ? null : consent;
   const showBanner = consent !== PENDING && (consent === null || managing);
@@ -80,7 +83,7 @@ export function ConsentManager({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {decided ? <TrackingScripts consent={decided} /> : null}
+      {decided && !demo ? <TrackingScripts consent={decided} /> : null}
 
       {/* Nothing until hydration has read the cookie: guessing "undecided" on the
           server would flash the banner at everyone who already answered. */}

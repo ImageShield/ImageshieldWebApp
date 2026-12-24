@@ -15,6 +15,7 @@ import {
   refreshToken,
   type TokenPair,
 } from "./browser-session";
+import { apiFetch } from "./demo/demo";
 
 export class ApiFailure extends Error {
   constructor(
@@ -127,7 +128,7 @@ export async function call<T>(
 
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await apiFetch(url, {
         method,
         headers,
         ...(options.body === undefined

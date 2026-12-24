@@ -1,5 +1,7 @@
 "use client";
 
+import { demoFlow, inDemo, setDemoFlow } from "./demo/demo";
+
 /**
  * Which sign-up flow this browser is in, for the 50/50 test.
  *
@@ -31,9 +33,13 @@
  */
 export type Flow = "a" | "b";
 
-/** Whether the 50/50 split is running. Read at build time, like every NEXT_PUBLIC_ value. */
+/**
+ * Whether the 50/50 split is running. Read at build time, like every NEXT_PUBLIC_ value -
+ * or in demo mode (./demo/demo.ts), where the flow is the one the demo shows and flow b's
+ * screens work whatever the switch says, because nothing they call leaves the browser.
+ */
 export function splitRunning(): boolean {
-  return process.env.NEXT_PUBLIC_SIGNUP_AB_TEST?.trim().toLowerCase() === "on";
+  return process.env.NEXT_PUBLIC_SIGNUP_AB_TEST?.trim().toLowerCase() === "on" || inDemo();
 }
 
 const KEY = "imageshield.flow.v1";
@@ -78,6 +84,9 @@ export function currentFlow(
   random: () => number = Math.random,
 ): Flow {
   if (typeof window === "undefined") return "a";
+  /* A demo shows the flow it was started for, and stores nothing of a visitor's own. */
+  const demo = demoFlow();
+  if (demo !== null) return demo;
   if (!splitRunning()) return "a";
   const stored = readStored();
   if (stored === "unavailable") return "a";
@@ -99,6 +108,7 @@ export function currentFlow(
  */
 export function joinFlowB(): boolean {
   if (typeof window === "undefined" || !splitRunning()) return false;
+  if (inDemo()) return setDemoFlow("b");
   if (readStored() === "unavailable") return false;
   return store("b");
 }

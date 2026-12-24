@@ -23,6 +23,7 @@ it("keeps crawlers out of the private funnel routes and the API", () => {
     "/continue",
     "/not-eligible",
     "/api/",
+    "/demo",
   ]);
 });
 
