@@ -1,0 +1,412 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'vitest' run src/components/quiz/RestartNotice.test.tsx src/components/quiz/Calculating.replace.test.tsx
+
+ RUN  v4.1.12 /Volumes/Dell_512/Dev/Projects/ImageshieldWebApp
+
+ ❯ src/components/quiz/Calculating.replace.test.tsx (2 tests | 2 failed) 5075ms
+     × 'Try again' after a failed replace retries the replace, without asking again 3788ms
+     × acts on a claim once, even when the quiz definition arrives afterwards 1285ms
+ ❯ src/components/quiz/RestartNotice.test.tsx (8 tests | 6 failed) 10093ms
+     × /email: the quiz changed while they typed 1200ms
+     × /check-email: the saved answers are gone 1045ms
+     × /preview: the quiz changed since they saved 1076ms
+     × /calculating: the claim finds the quiz changed 2233ms
+     × /calculating: the claim finds the answers gone and no score on record 2239ms
+     × says it once: the next visit to the quiz is plain 1040ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/quiz/Calculating.replace.test.tsx > replacing earlier answers (QA F-11) > 'Try again' after a failed replace retries the replace, without asking again
+AssertionError: expected [ { resume_code: 'rc-1' }, …(2) ] to strictly equal [ { resume_code: 'rc-1' }, …(2) ]
+
+- Expected
++ Received
+
+@@ -5,9 +5,8 @@
+    {
+      "replace": true,
+      "resume_code": "rc-1",
+    },
+    {
+-     "replace": true,
+      "resume_code": "rc-1",
+    },
+  ]
+
+ ❯ src/components/quiz/Calculating.replace.test.tsx:83:27
+     81|     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"…
+     82|     expect(screen.queryByText("You took the quiz before")).toBeNull();
+     83|     expect(claimBodies()).toStrictEqual([
+       |                           ^
+     84|       { resume_code: "rc-1" },
+     85|       { resume_code: "rc-1", replace: true },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  src/components/quiz/Calculating.replace.test.tsx > replacing earlier answers (QA F-11) > acts on a claim once, even when the quiz definition arrives afterwards
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ src/components/quiz/Calculating.replace.test.tsx:100:22
+     98|       await new Promise((done) => setTimeout(done, 50));
+     99|     });
+    100|     expect(nav.push).toHaveBeenCalledTimes(1);
+       |                      ^
+    101|   });
+    102| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /email: the quiz changed while they typed
+TestingLibraryElementError: Unable to find an element with the text: /quiz has been updated/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:108:25
+    106|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    107|     landOnQuiz();
+    108|     expect(await screen.findByText(UPDATED)).toBeTruthy();
+       |                         ^
+    109|   });
+    110|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /check-email: the saved answers are gone
+TestingLibraryElementError: Unable to find an element with the text: /saved answers are no longer available/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:117:25
+    115|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    116|     landOnQuiz();
+    117|     expect(await screen.findByText(EXPIRED)).toBeTruthy();
+       |                         ^
+    118|   });
+    119|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /preview: the quiz changed since they saved
+TestingLibraryElementError: Unable to find an element with the text: /quiz has been updated/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:125:25
+    123|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    124|     landOnQuiz();
+    125|     expect(await screen.findByText(UPDATED)).toBeTruthy();
+       |                         ^
+    126|   });
+    127|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /calculating: the claim finds the quiz changed
+TestingLibraryElementError: Unable to find an element with the text: /quiz has been updated/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:133:25
+    131|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    132|     landOnQuiz();
+    133|     expect(await screen.findByText(UPDATED)).toBeTruthy();
+       |                         ^
+    134|   });
+    135|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /calculating: the claim finds the answers gone and no score on record
+TestingLibraryElementError: Unable to find an element with the text: /saved answers are no longer available/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:144:25
+    142|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    143|     landOnQuiz();
+    144|     expect(await screen.findByText(EXPIRED)).toBeTruthy();
+       |                         ^
+    145|   });
+    146|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > says it once: the next visit to the quiz is plain
+TestingLibraryElementError: Unable to find an element with the text: /saved answers are no longer available/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          role="progressbar"
+            style="width: 50%;"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+        Likeness Health Quiz (
+        1
+        /
+        2
+        )
+        What is your age?
+          Under 18
+          18-24
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/quiz/RestartNotice.test.tsx:153:18
+    151|     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/qui…
+    152|     landOnQuiz();
+    153|     await screen.findByText(EXPIRED);
+       |                  ^
+    154|     landOnQuiz();
+    155|     await screen.findByText("What is your age?");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  8 failed | 2 passed (10)
+   Start at  13:23:26
+   Duration  11.51s (transform 503ms, setup 0ms, import 855ms, tests 15.17s, environment 1.34s)
+

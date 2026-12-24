@@ -1,0 +1,149 @@
+{
+ "results": [
+  {
+   "id": "AN.1",
+   "name": "flow b full path event order",
+   "pass": null,
+   "detail": "quiz_start,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_complete,details_submitted,email_verified,score_preview_shown,code_verified,score_shown"
+  },
+  {
+   "id": "AN.2",
+   "name": "every event carries flow=b",
+   "pass": true,
+   "detail": "b"
+  },
+  {
+   "id": "AN.3",
+   "name": "each step event fires exactly once, in funnel order",
+   "pass": true,
+   "detail": "quiz_complete×1 details_submitted×1 email_verified×1 score_preview_shown×1 code_verified×1 score_shown×1"
+  },
+  {
+   "id": "AN.4",
+   "name": "no email, phone or name in dataLayer",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "AN.5",
+   "name": "Meta Pixel calls carry no email/phone/code",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "id": "AN.6",
+   "name": "HubSpot Forms API sent once",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "PR.a",
+   "name": "flow a: third-party requests before any consent choice",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "PR.b",
+   "name": "flow b: third-party requests before any consent choice",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "RS.mobile.email",
+   "name": "mobile: no horizontal overflow on email",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "RS.mobile.check-email",
+   "name": "mobile: no horizontal overflow on check-email",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "RS.mobile.preview",
+   "name": "mobile: no horizontal overflow on preview",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "RS.tablet.email",
+   "name": "tablet: no horizontal overflow on email",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "RS.tablet.check-email",
+   "name": "tablet: no horizontal overflow on check-email",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "RS.tablet.preview",
+   "name": "tablet: no horizontal overflow on preview",
+   "pass": true,
+   "detail": "0px"
+  },
+  {
+   "id": "AX.1",
+   "name": "/email: every control has an accessible name",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "AX.2",
+   "name": "/email keyboard tab order",
+   "pass": null,
+   "detail": "given-name → family-name → email → marketing-email-consent → Back → See my score"
+  },
+  {
+   "id": "AX.3",
+   "name": "marketing checkbox toggles with keyboard",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "AX.4",
+   "name": "/email: error announced via role=alert",
+   "pass": true,
+   "detail": "Enter a valid email address|ImageShield - Where should we send your score?"
+  },
+  {
+   "id": "AX.5",
+   "name": "/email: field marked aria-invalid / focus moved to the field",
+   "pass": null,
+   "detail": "aria-invalid=null focus=null"
+  }
+ ],
+ "out": {
+  "flowBEvents": [
+   "quiz_start",
+   "quiz_answer",
+   "quiz_answer",
+   "quiz_answer",
+   "quiz_answer",
+   "quiz_answer",
+   "quiz_answer",
+   "quiz_complete",
+   "details_submitted",
+   "email_verified",
+   "score_preview_shown",
+   "code_verified",
+   "score_shown"
+  ],
+  "sampleEvent": {
+   "event": "email_verified",
+   "flow": "b",
+   "page_variant": "direct"
+  },
+  "fbq": [],
+  "postConsentHosts": [
+   "js.hs-scripts.com",
+   "www.googletagmanager.com"
+  ],
+  "preConsent_a": [],
+  "preConsentDL_a": [],
+  "preConsent_b": [],
+  "preConsentDL_b": []
+ }
+}

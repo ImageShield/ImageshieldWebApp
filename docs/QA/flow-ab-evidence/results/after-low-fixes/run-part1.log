@@ -1,0 +1,77 @@
+### flowA (3100)
+PASS A1.1 quiz completion routes to /details in flow a — http://localhost:3100/details
+PASS A1.2 Get my score disabled with no consents
+PASS A1.3 still disabled with only SMS consent
+PASS A1.4 still disabled with only 18+
+PASS A1.5 enabled with SMS + 18+, promo unticked (optional)
+PASS A1.6 flow a keeps HubSpot hidden phone field
+PASS A1.7 flow a details form is still collectable by HubSpot (no do-not-collect) — null
+PASS A1.8 score page renders with the number
+PASS A1.9 events: quiz_finished, details_submitted, code_verified, score_shown — quiz_start,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_answer,quiz_complete,details_submitted,code_verified,score_shown
+PASS A1.10 every event carries flow=a — a
+PASS A1.11 no flow b events in flow a
+PASS A1.12 no duplicate step events
+PASS A1.13 flow a never calls saved-answers routes — GET /v1/quiz | POST /v1/auth/otp | POST /v1/auth/otp/verify | GET /v1/me | PATCH /v1/me/profile | POST /v1/me/email | GET /v1/quiz | POST /v1/quiz/responses | GET /v1/me | GET /v1/me/score
+PASS A1.14 no saved-answers code in storage in flow a
+PASS A1.15 no HubSpot Forms API call in flow a
+PASS A1.16 refresh on /score keeps the score
+PASS A1.17 refresh on score does not re-fire step events
+NOTE A1.18 signed-in returning user finishing quiz again: where does it go — http://localhost:3100/details
+PASS A2.1 wrong OTP shows an error and stays on /otp — Enter your verification code / We have text you a 6-digit code. Enter it within the next 5 minutes in order to receive your Likeness Health Score and our recommendations. / That code isn't right
+PASS A2.2 wrong OTP does not fire code_verified
+NOTE A2.3 existing account with completed quiz: destination after OTP — http://localhost:3100/score
+PASS A3.1 OTP send network failure shows an error and stays on /details — Country calling code / Couldn't send your code. Please try again.
+PASS A3.2 failed send does not fire details_submitted
+PASS A3.3 back from /details goes to the last question — http://localhost:3100/quiz/questions?q=6
+FAIL A3.4 forward returns to /details with fields kept — http://localhost:3100/details
+FAIL A3.5 refresh on /details keeps typed fields
+### backA (3100)
+PASS A4.1 [http://localhost:3100] flow a Back from /score posts the same answers again — url=http://localhost:3100/score POST responses +0
+PASS A4.2 [http://localhost:3100] flow a: changed answer after the score is posted again — url=http://localhost:3100/score POST responses +1
+### flowB1 (3300)
+PASS BA.0 flow b: quiz completion routes to /email — http://localhost:3300/email
+PASS BA.1 empty submit is blocked, nothing sent — alert=Enter your first name|ImageShield - Where should we send your score? native=Please fill in this field.
+PASS BA.2 invalid email blocked, nothing sent — alert=Enter a valid email address|ImageShield - Where should we send your score? native=Please include an '@' in the email address. 'not-an-email' is missing an '@'.
+NOTE BA.3 blank first name: accepted or rejected? — sent=0 alert=Enter your first name|ImageShield - Where should we send your score? native=Please fill in this field.
+PASS BA.4 API 500: error shown, stays on /email, no code stored — We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?
+PASS BA.5 429: rate-limit message shown — Too many attempts. Try again in 2 minutes.|ImageShield - Where should we send your score?
+PASS BA.6 network failure: error shown, stays — We couldn't save your answers. Please try again.|ImageShield - Where should we send your score?
+PASS BA.7 failed submits don't fire details_submitted
+PASS BA.8 slow network: button shows Sending… and is disabled — Sending…
+PASS BA.9 double click sends exactly one save — 1 POSTs
+PASS BA.10 save body: marketing ticked is sent as true — {"quiz_version":"likeness-health-v17","answers":["age","gender","platforms","prior_misuse","posting_volume","q_il8uju"],"email":"nolast.my19xmsi@example.test","first_name":"Bea","marketing_email_opt_in":true}
+PASS BA.11 save body: blank last name handled — last_name=undefined
+PASS BA.12 resume code stored in localStorage only (not URL, not sessionStorage) — code,expiresAt,firstName,email
+PASS BA.13 details_submitted fired once with flow=b
+PASS BA.14 no HubSpot Forms API call before verification
+PASS BA.15 /email form has data-hs-do-not-collect
+PASS BA.16 marketing unticked is sent as false — {"quiz_version":"likeness-health-v17","email":"inactive.my19xmsi@example.test","first_name":"Bea","last_name":"Tester","marketing_email_opt_in":false}
+PASS BA.17 QUIZ_VERSION_INACTIVE: back to question 1 — http://localhost:3300/quiz/questions
+PASS BA.18 QUIZ_VERSION_INACTIVE: user is told why — Download / FAQ / How It Works / Pricing / Privacy / Patents /  / The quiz has been updated. Please answer it again. /  / LIKENESS HEALTH QUIZ (1/6) /  / What's your age? / Under 18 / 18-
+PASS BA.19 quiz definition re-fetched after inactive — 2 GET /v1/quiz
+PASS BB.1 check-email shows the address and provider button — Download / FAQ / How It Works / Pricing / Privacy / Patents
+PASS BB.2 polls every ~3s while visible — 3 checks in 10s, gaps 3009,3008ms
+PASS BB.3 no polling while hidden — 0 checks in 9s hidden
+PASS BB.4 checks immediately when visible again — 6ms
+PASS BB.5 visibility flips during an in-flight check don't multiply polling — 3 checks in 12s (expect ≤4 at 3s + 1.5s latency)
+### flowB2 (3300)
+### ux (3300)
+### misc
+PASS ST.1 localStorage blocked + ?flow=b (switch on): visitor is in flow a → /details — http://localhost:3300/details
+### phase4
+PASS P4.1 switch ON: ~50/50 over 300 fresh browsers — {"a":136,"b":164,"null":0}
+PASS P4.2 assignment persists across refreshes/pages — a,a,a,a
+PASS P4.3 returning visitor (restart) keeps assignment
+PASS P4.6 ?flow= forces and overwrites the stored flow (switch on) — a → b
+PASS P4.9 invalid ?flow values never store anything but a/b — before=b after=b
+PASS P4.9b stored value is exactly 'a' or 'b' — b
+PASS P4.7 switch OFF: 40 fresh browsers never get flow b — {"a":0,"b":0,"null":40}
+PASS P4.bypass switch OFF: ?flow=b does not put the visitor into flow b (nothing stored) — stored=null
+PASS P4.rollback switch turned OFF with a stored b: the visitor gets flow a (quiz → /details, events flow=a); stored b kept for re-enable — url=http://localhost:3100/details flows=a stored=b
+PASS P4.off/email switch OFF: /email with a stored b + code hands over to flow a — http://localhost:3100/details
+PASS P4.off/check-email switch OFF: /check-email with a stored b + code hands over to flow a — http://localhost:3100/details
+PASS P4.off/preview switch OFF: /preview with a stored b + code hands over to flow a — http://localhost:3100/details
+PASS P4.offcalls switch OFF: no saved-answers call from any flow b screen — 0 calls
+PASS P4.offgate switch OFF: no Welcome back prompt despite a saved code
+PASS P4.10 different browser sessions get independent assignments — see P4.1
+### done

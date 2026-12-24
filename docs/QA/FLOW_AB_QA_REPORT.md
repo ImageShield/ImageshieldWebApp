@@ -5,15 +5,30 @@
 | **Branch** | `feat/quiz-flow-b-ab-testing` |
 | **Initial audit** | `c5d3e5c1c07cc83ae81718ed028118118e311130` (on top of `main` = `a8db477`) |
 | **Fix round** | `85308c6` *fix(funnel): close the five flow b qa defects with regression tests*, re-tested in full |
+| **Low fixes** | `e28baea` *fix(funnel): close the three low flow b qa issues with regression tests*, re-tested in full |
+| **Contract round** | `a66d022` *fix(funnel): bring flow b in line with the saved-answers contract* and `99ad031` *fix(continue): send no referrer from the continue page's first request on*, re-tested in full, and the first steps run against the **real dev backend** |
 | **Dates** | Initial audit and fix round both 2026-12-24 |
 | **Scope** | Flow B (email first) beside flow A (today's), the 50/50 assignment, HubSpot, analytics, security |
 | **Verdict** | **READY FOR DEV INTEGRATION** (section 16). Not ready for staging or production. |
 
-Nothing was pushed, merged or deployed, and the experiment was not switched on in any shared environment. No production code was changed during the initial audit. The fixes in section 2 were made afterwards, with the owner's approval, on this feature branch only.
+The branch was pushed to `origin` at `e28baea` on the owner's instruction, then again after the contract round. Nothing was merged or deployed, and the experiment was not switched on in any shared environment. No production code was changed during the initial audit. The fixes in section 2 were made afterwards, with the owner's approval, on this feature branch only.
 
 ---
 
 ## 1. Executive summary
+
+**Latest (2026-12-24, afternoon):**
+- **Low fixes (`e28baea`):** F-10, F-11 and F-14 fixed test-first (section 2.7).
+- **Contract round (`a66d022`):** the owner supplied the contract this branch was built from (`WEB-CONTRACT-2026-12-23-SAVED-QUIZ-ANSWERS.md`, including §7, added 2026-12-24). Checking against it found four gaps, now fixed (section 2.8):
+  - **F-21, Critical against the real backend:** the save sent `marketing_email_opt_in`, which the contract doesn't allow. Dev refused **every** flow B save with `400`, and the screen said "Enter a valid email address".
+  - **F-22:** the 18+ box was on the phone step; the contract puts it on `/email`.
+  - **F-17:** the first name was required; the contract makes both names optional.
+  - **F-23:** §7's `/continue` page for marketing's "come back and finish" link didn't exist.
+  - **F-24**, found by the new `/continue` browser checks: the page's own fonts and scripts were fetched with the token in their `Referer`. Fixed with a response header in `99ad031`.
+- **Browser suite on `a66d022` + `99ad031`:** 177 checks, 163 pass, 12 observations; the only 2 failures are pre-existing on `main` (A3.4, A3.5). Unit tests 634 / 634; `tsc`, ESLint and `next build` clean.
+- **The backend is on dev.** After the fix, a save against dev answers `201`, and waiting for the link polls `/check` correctly (section 15). The steps after the email link still need a real inbox and an OTP test number.
+
+The rest of this section describes the earlier rounds.
 
 The **initial audit** of `c5d3e5c` found that flow B worked end to end, but it was **NOT READY**. It had three High and two Medium technical defects, plus four Medium issues that need decisions.
 
@@ -223,14 +238,42 @@ These were left alone, as instructed, pending decisions (section 14):
 
 No backend contract was invented, and no consent behaviour changed.
 
+### 2.7 Low fixes (`e28baea`): F-10, F-11, F-14
+
+Same order as section 2: the regression tests were seen to fail on the old code (`unit/low-fixes-before-f10-f11.txt`, `unit/low-fixes-before-f14.txt`), then pass (`unit/low-fixes-after-*.txt`).
+
+| Finding | Fix | Tests | Browser |
+|---|---|---|---|
+| F-10 | When flow B sends a visitor back to question 1, the quiz says why, once: "The quiz has been updated. Please answer it again." or "Your saved answers are no longer available. Please take the quiz again." Held in memory (`src/lib/restart-notice.ts`); set by `/email`, `/check-email`, `/preview` and the claim (whose retake now carries an explicit `why`). Not set when the visitor chose "Start again", and never in flow A. | `RestartNotice.test.tsx`: 6 failed first; 2 guards passed before and after | BA.18 now **PASS** (`after-low-fixes/B-restart-notice-updated.png`) |
+| F-11 | "Try again" after a failed replace retries the replace instead of asking again. Each write's outcome is acted on once (an identity check on the pending promise), so a quiz definition that loads after a claim no longer navigates a second time. Button writes are ignored once the page has gone. | `Calculating.replace.test.tsx`: both failed first | BE.replace.3 now **PASS** |
+| F-14 | `email_verified` and `score_preview_shown` count once per saved code, across tabs. `track` and `trackStep` report whether the event is on record; the mark is written beside the code only then, so a tab without consent leaves it for one that has it. HubSpot's sent mark is written only if the device still holds the same code. | `StepEventsPerCode.test.tsx`: 2 failed first; 3 guards passed before and after | BB.21 is now a check, and **PASS** |
+
+### 2.8 Contract round (`a66d022`)
+
+The contract was available only as the implementer's summary until the owner supplied it on 2026-12-24. Checked section by section, the branch matched it except for the following.
+
+| Finding | Contract | Branch before | Fix |
+|---|---|---|---|
+| **F-21** (Critical against dev) | §1: send `quiz_version`, `answers`, `email`, `first_name`, `last_name`; "an unknown field is refused (`400`)" | Also sent `marketing_email_opt_in`, from an "Email me tips and offers" box. **Dev answered `400 VALIDATION_FAILED "Unrecognized key(s) in object: 'marketing_email_opt_in'"`** and, because the message contains "email", the screen said "Enter a valid email address". | The box and the field are gone. An email-field error is now matched on the field the message names, so an unknown-field error shows the generic save message. The stand-in now refuses unknown fields too, so the browser suite would catch this. |
+| **F-22** (High) | §1: the 18+ box is on the name and email step, required, "See my score" disabled until it is ticked; not asked again at the phone step | On the phone step | Moved to `/email`; the phone step needs only the SMS consent. A "Change email" starts with the box ticked, since the code could only be saved with it. |
+| **F-17** (Low; was a decision) | §1: first and last name are optional | First name required | Both optional; a blank one is not sent; the preview greets "There" |
+| **F-24** (Medium; found by the new browser check CN.4) | §7: "The page sends no referrer" | The `<meta name="referrer">` is read after the `<head>` has started fetching fonts, styles and scripts, which went out with the full `/continue?t=…` URL as `Referer` | `99ad031`: a `Referrer-Policy: no-referrer` response header for `/continue` (`next.config.ts`). CN.4 passes after it. |
+| **F-23** (Missing feature) | §7: `/continue?t=<token>` from marketing's email, on any browser or device | No page | New `/continue` page. An inline script takes `t` out of the address bar while the HTML is parsed, before React, analytics, the Pixel or HubSpot run. `<meta name="referrer" content="no-referrer">`. The token goes only in the continue route's body. On `200` the code is stored (replacing any), the browser is put in flow B, and it carries on via `check` to the preview, or to `/check-email` if still unverified. `404` or `400` shows "This link has expired" with "Take the quiz". With the switch off the token isn't spent (D-11). A continued code has no name or email, so no HubSpot form is sent from it. |
+
+**Matches the contract** (checked): the check-email screen (mail buttons by domain, 30 s resend cooldown, Change email, 3 s polling, at once on `visibilitychange`, 30-minute stop and "I've opened the link"); every resend, check, score and claim status and error; the replace/keep prompt; `PATCH /v1/me/profile` with the first name before the claim; no `POST /v1/me/email` and no phone to HubSpot after the code; local storage only for the code; both flow B forms excluded from HubSpot capture; the step events with their flow.
+
+**Differences kept, for decision:** the HubSpot form send is gated on cookie-banner marketing consent (D-2), and the code is kept after a claim answer that still needs it (D-12).
+
+**Tests:** `ContinueLink.test.tsx` (11), plus updated `EmailForm`, `PhoneStepForm`, `saved-answers` (including the dev error message and `continueSaved`), `robots` and `RestartNotice` tests. The browser scripts now tick 18+ on `/email`, assert the save body has only the contract's fields (BA.10, BA.16), accept a blank name (BA.3), assert the phone step has no 18+ box (BD.4–BD.6), and add CN.1–CN.9 for `/continue`, opened as a second device.
+
 ## 3. Environment and tools
 
 | Item | Detail |
 |---|---|
 | Machine | macOS (Darwin 25.6), Node 24.22.1 |
 | Browser | **Google Chrome (installed app), headless**, driven by `playwright-core` (installed in a scratch folder, not the project) |
-| App under test | Production builds (`next build` + `next start`).<br>**Initial audit:** branch with the switch off (3100), `main` (3200), branch with the switch on (3300).<br>**Fix round:** `85308c6` with the switch off (3100), `85308c6` with the switch on (3300), `main` (3200). |
-| API | `tools/dev-api/server.mjs` (the local stand-in) on port 5199, with `DEV_API_INSIGHTS=fixture` for the risk factors and recommendations |
+| App under test | Production builds (`next build` + `next start`).<br>**Initial audit:** branch with the switch off (3100), `main` (3200), branch with the switch on (3300).<br>**Fix round:** `85308c6` with the switch off (3100), `85308c6` with the switch on (3300), `main` (3200).<br>**Low fixes:** `e28baea`, same three builds.<br>**Contract round:** `a66d022`, same three builds, plus `a66d022` with the switch on against the **real dev API** at `http://localhost:3000` (an origin dev allows). |
+| API | `tools/dev-api/server.mjs` (the local stand-in) on port 5199, with `DEV_API_INSIGHTS=fixture` for the risk factors and recommendations. From the contract round, the stand-in refuses unknown save fields and serves `/continue`.<br>**Real dev API** (`https://dev.imageshield.com`) for the first steps of flow B, contract round only (section 15) |
 | Third parties | Every non-localhost request was **blocked and logged**. HubSpot Forms API calls were intercepted and answered locally, so **no data reached HubSpot, Google or Meta**. A placeholder form GUID (`test-form-guid`) was built in. |
 | Code review | Full diff against `main`, plus an independent read-only review by a second agent |
 | Automated | Vitest, `tsc --noEmit`, ESLint, `next build` |
@@ -269,15 +312,18 @@ The raw results are in `docs/QA/flow-ab-evidence/results/`, with `initial-audit/
 | Initial audit, `main` (flow A) | 26 | 20 | 4 (2 for the not-yet-existing events, 2 pre-existing) | 2 |
 | **After fixes, branch (`85308c6`)** | **166** | **148** | **4** | **14** |
 | After fixes, `main` (flow A) | 26 | 20 | 4 (same as before) | 2 |
+| Low fixes, branch (`e28baea`) | 166 | 151 | 2 (A3.4, A3.5, pre-existing) | 13 |
+| **Contract round, branch (`a66d022` + `99ad031`)** | **177** | **163** | **2 (A3.4, A3.5, pre-existing)** | **12** |
+| Contract round, real dev API | see section 15 | | | |
 | Back from `/score` (A4.1–A4.2) | 2 per build | fixed: 2/2; `main`: A4.2 pass, A4.1 +1 POST | | |
 
-**The 4 remaining failures on the fixed branch:**
+**The remaining failures on the branch** are A3.4 and A3.5: pre-existing on `main` (flow A's typed details are lost on Back→Forward and refresh). BA.18 (F-10) and BE.replace.3 (F-11) pass since `e28baea`.
 
-| ID | Kind |
-|---|---|
-| A3.4, A3.5 | Pre-existing on `main`: flow A's typed details are lost on Back→Forward and refresh |
-| BA.18 | Known Low F-10: "quiz updated" gives no explanation |
-| BE.replace.3 | Known Low F-11: "Try again" re-asks after a failed replace |
+**Contract round:** 11 new checks (BA.1a, BA.1b, CN.1–CN.9), BB.21 turned from an observation into a check, and BA.3, BA.10, BA.16, BB.24, BD.4–BD.6 and AX.3 reworded to the contract. flowB1 was run twice: in the first run CN.4 failed (F-24) and CN.5 read the preview before it had loaded (a script timing fault, corrected). The second run, after `99ad031`, is the one counted: `results/after-contract/flowB1-rerun-after-referrer-fix.log`.
+
+**Run faults in this round, not product faults:**
+- The first `e28baea` run read the stand-in's log from the wrong folder, so flowB1, flowB2 and ux stopped early; they were re-run.
+- The first `a66d022` run used builds whose API URL had been mangled by a shell-quoting mistake; every API call failed; the builds were redone and the run repeated.
 
 **Initial-run failures that were test faults, now corrected:**
 - **BD.9:** the OTP body's key is `phone_e164`.
@@ -396,11 +442,12 @@ Before the first commit, the flow A details and OTP screens were checked to rend
 | AX.5 | `aria-invalid` and focus on the field in error | Neither (F-18) |
 | **ST.1–ST.4** | Blocked or refused storage handled (section 2.5) | **PASS** (new) |
 
-### 5.7 Automated checks (`85308c6`)
+### 5.7 Automated checks
 
 | Check | Result |
 |---|---|
-| Vitest | **601 / 601** (45 files). Before the fixes: 20 failed / 581 passed. |
+| Vitest (`99ad031`) | **634 / 634** (49 files): 601 after the fix round, 15 added with the Low fixes, then the contract round's new and rewritten tests |
+| Vitest (`85308c6`) | 601 / 601 (45 files). Before the fixes: 20 failed / 581 passed. |
 | `tsc --noEmit` | clean |
 | ESLint | clean: 0 errors, 0 warnings |
 | `next build` | succeeds, both with the switch off and on; `/email`, `/check-email`, `/preview` static |
@@ -431,8 +478,6 @@ Before the first commit, the flow A details and OTP screens were checked to rend
 | ID | Severity | Status | Note |
 |---|---|---|---|
 | A3.4, A3.5 | Pre-existing (P-02) | Open | Same on `main` |
-| BA.18 | Low (F-10) | Open | Outside this round |
-| BE.replace.3 | Low (F-11) | Open | Outside this round |
 
 ## 8. Findings
 
@@ -446,20 +491,24 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 | F-04 | Medium | Flow B records neither SMS consent [browser + code] | **Open: decision** |
 | F-05 | Medium | Polling multiplied and outlived the page [browser] | **Fixed** (2.4) |
 | F-06 | Medium | Blocked storage dead-ended flow B [browser] | **Fixed** (2.5) |
-| F-07 | Medium | HubSpot send gated on the cookie banner, not the "Email me" box; no `legalConsentOptions`; `markHubspotSent` race [code + browser] | **Open: decision** (the race is technical; it is left so the HubSpot flow can be settled in one change) |
+| F-07 | Medium | HubSpot send gated on the cookie banner; no `legalConsentOptions`; `markHubspotSent` race [code + browser] | **Open: decision** (D-2). The "Email me" box is gone (2.8); the race was fixed with F-14 |
 | F-08 | Medium | The resume code works as a 30-day bearer credential on the device: shared-device continuation and email attachment; readable by same-origin scripts [code, design] | **Open: decision** |
 | F-09 | Low | Client JS **+54 KB gzip** total (242 → 296 KB; the fix round added about 1 KB). Flow A pages load flow B modules through shared imports. | Open |
-| F-10 | Low | "Quiz updated" and "gone" send the visitor to question 1 with no explanation [browser BA.18] | Open |
-| F-11 | Low | After a failed replace, "Try again" re-asks; no `live` guard on the button [browser BE.replace.3] | Open |
+| F-10 | Low | "Quiz updated" and "gone" send the visitor to question 1 with no explanation [browser BA.18] | **Fixed** (2.7) |
+| F-11 | Low | After a failed replace, "Try again" re-asks; no `live` guard on the button [browser BE.replace.3] | **Fixed** (2.7) |
 | F-12 | Low | A check fired after the page was hidden [browser BB.3] | **Fixed** with F-05 |
 | F-13 | Low | Flow B screens used `readSaved()` while OTP and Calculating used `savedAnswersInPlay()`, so a flow A browser could reach `/email` by URL [code] | **Fixed** with F-01 (`FlowBOnly`) |
-| F-14 | Low | The step events dedupe **per tab**; a second tab re-sends `email_verified` [browser BB.21, now reachable] | Open |
+| F-14 | Low | The step events dedupe **per tab**; a second tab re-sends `email_verified` [browser BB.21, now reachable] | **Fixed** (2.7) |
 | F-15 | Low | A save response without `expires_at` is stored, then dropped on the next read [code] | Open. `/check-email` then bounces the visitor back to `/email`; this path is not changed by the fix round. |
 | F-16 | Low | Back from `/preview` → `/email` in "change" mode; submitting re-saves and re-emails a verified address [code] | Open |
-| F-17 | Low | First name is required, but the brief says names are optional [browser BA.3] | **Open: decision** |
+| F-17 | Low | First name is required, but the contract makes names optional [browser BA.3] | **Fixed** (2.8) |
 | F-18 | Low | Field errors not tied to fields (no `aria-invalid`, no focus move); same pattern as flow A | Open |
 | F-19 | Low | Possible `/check-email` ↔ `/preview` loop if `/check` says ready but `/score` says unverified (replica lag) [code] | Open |
 | F-20 | Low | No offline message on `/check-email` [browser BB.26] | Open |
+| F-21 | Critical (against dev) | The save sent `marketing_email_opt_in`; dev refused every flow B save, and the screen blamed the email [dev] | **Fixed** (2.8) |
+| F-22 | High | The 18+ box was on the phone step, not on `/email` as the contract puts it [code] | **Fixed** (2.8) |
+| F-23 | Missing feature | No `/continue` page for marketing's link (contract §7) [code] | **Fixed** (2.8) |
+| F-24 | Medium | `/continue`'s own subresources carried the token in `Referer` [browser CN.4] | **Fixed** (2.8) |
 | P-01 | Pre-existing | Flow A Back from `/score` re-posted (also on `main`) | **Fixed** with F-03 |
 | P-02 | Pre-existing | Flow A typed details lost on refresh and Back→Forward | Open (as on `main`) |
 | P-03 | Pre-existing | OTP send errors show the server's `message` text | Open (as on `main`) |
@@ -468,10 +517,11 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 
 | Severity | Open | Fixed |
 |---|---|---|
-| Critical | 0 | 0 |
-| High | 0 | 3 (F-01, F-02, F-03) |
-| Medium | 3, all awaiting decisions (F-04, F-07, F-08) | 2 (F-05, F-06) |
-| Low | 10 (F-09, F-10, F-11, F-14 – F-20) | 2 (F-12, F-13) |
+| Critical | 0 | 1 (F-21, found against dev) |
+| High | 0 | 4 (F-01, F-02, F-03, F-22) |
+| Medium | 3, all awaiting decisions (F-04, F-07, F-08) | 3 (F-05, F-06, F-24) |
+| Low | 6 (F-09, F-15, F-16, F-18, F-19, F-20) | 6 (F-10, F-11, F-12, F-13, F-14, F-17) |
+| Missing feature | 0 | 1 (F-23) |
 | Pre-existing | 2 (P-02, P-03) | 1 (P-01) |
 
 ## 10. Security findings
@@ -497,7 +547,7 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 | 1 | Email form excluded from automatic capture | **Verified**: `data-hs-do-not-collect="true"` (BA.15) |
 | 2 | Flow B phone form excluded | **Verified** (BD.1–BD.2) |
 | 3 | No premature contact creation | **Verified client-side** (BA.14). Backend sync unverified. |
-| 4 | Marketing consent respected | **Decision needed** (F-07): gated on the cookie banner, not the "Email me" box |
+| 4 | Marketing consent respected | **Decision needed** (D-2): the send is gated on the cookie banner. The "Email me" box was removed (not in the contract; dev refused it) |
 | 5 | Sent at the right stage | **Verified**: first "ready", once (BB.17–BB.19) |
 | 6 | No duplicate contacts from backend sync | **Unverified** |
 | 7 | Names not overwritten | The client sends `firstname` + `email`; the profile PATCH omits `last_name` (BE.4). HubSpot and backend merge are **unverified**. |
@@ -520,7 +570,7 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 - Failed submits fire nothing.
 - No PII in any payload.
 - With cookies rejected, nothing is pushed (BE.7). Every A/B comparison therefore covers only visitors who accepted analytics.
-- **F-14**, now visible in the browser: a second tab sends `email_verified` again. Per-person funnel counts for flow B will be inflated until dedupe moves out of the tab.
+- **F-14, fixed:** `email_verified` and `score_preview_shown` now count once per saved code, across tabs (BB.21).
 - **The kill switch** sets every event to `flow:"a"` when off, including for browsers that hold `b` (P4.rollback).
 - `docs/quiz-analytics/SIGNUP_AB_TEST_EVENTS.md` was updated for the kill switch. It should also say that `score_shown`'s own conversion tag needs the `flow` parameter.
 
@@ -543,6 +593,9 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
   - `B-replace-prompt.png`;
   - all flow A and flow B screens;
   - `mobile-*` and `tablet-*`.
+
+- `docs/QA/flow-ab-evidence/screenshots/after-low-fixes/`: the `e28baea` run, including `B-restart-notice-updated.png` (F-10).
+- `docs/QA/flow-ab-evidence/screenshots/after-contract/`: the `a66d022` run, including the new `/email` with the 18+ box, `B-continue-preview.png` (a continued code on a second device) and `B-continue-expired.png`.
 
 **Console and network:**
 - **No JavaScript page errors** in any run.
@@ -567,7 +620,9 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 - a screen reader;
 - Lighthouse.
 
-## 14. Remaining product decisions (not changed in this round)
+## 14. Remaining product decisions
+
+**The current list is [OPEN_DECISIONS.md](OPEN_DECISIONS.md) (D-1 to D-12).** Name optionality (D-6) has been settled by the contract. The table below is the earlier round's, kept for reference.
 
 | Decision | Owner | What's needed | Proposal (for discussion only, not implemented) |
 |---|---|---|---|
@@ -580,7 +635,12 @@ Each finding is marked **[browser]** if it was reproduced in Chrome, or **[code]
 
 ## 15. Remaining backend and environment blockers
 
-The stand-in was written from the contract and proves nothing about the real backend. Before integration, confirm each of these against dev:
+**Current status and the full case list: [BACKEND_INTEGRATION_TEST_PLAN.md](BACKEND_INTEGRATION_TEST_PLAN.md).** In short, as of 2026-12-24 afternoon:
+- The routes are on dev (all seven answer), and dev's CORS allows `http://localhost:3000`.
+- Against dev from `a66d022`: `GET /v1/quiz` `200`; save `201` with only the contract's fields; `/check` `unverified` every 3 s; `/continue` with a malformed token `400`, shown as "This link has expired".
+- Not yet run against dev: anything after the email link (needs an inbox the testers can open), the claim (needs an OTP test number), and `/continue` with a real token.
+
+The earlier list follows, kept for reference. Items 1, 3, 4, 5 and 8–10 are answered by the contract and the dev probes:
 
 1. **Routes deployed:** the saved-answers routes (`feat/quiz-drafts`) are on dev, with CORS for the quiz origin.
 2. **Save request:** `POST /v1/quiz/saved-answers` accepts `{quiz_version, answers, email, first_name, last_name?, marketing_email_opt_in}`.
@@ -604,24 +664,24 @@ The stand-in was written from the contract and proves nothing about the real bac
 
 ## **READY FOR DEV INTEGRATION**
 
+Integration with the real dev backend has started (section 15), and the first steps pass.
+
 **Why:**
-- All High defects and both technical Medium defects are fixed.
-- Each fix has regression tests that failed on the old code.
-- The full browser suite passes in the fixed areas.
-- Flow A is unchanged apart from the approved duplicate-submission fix.
-- With the switch off, the branch exposes nothing of flow B, so merging it no longer puts flow B in front of real visitors.
+- Every High and Critical defect found so far is fixed, including F-21, which blocked every flow B save on the real backend.
+- The branch now matches the contract, apart from two documented differences awaiting decisions (D-2, D-12).
+- The full browser suite passes except for two failures that are pre-existing on `main`.
+- With the switch off, nothing of flow B is exposed, and `/continue` doesn't spend a token.
 
 **Not ready for staging, because:**
-1. The real backend routes aren't on dev, and nothing here was verified against them (section 15).
-2. No real email was sent.
-3. Four owner, privacy or backend decisions are open (section 14). Three of them are consent or security questions that must be settled before real visitors enter flow B.
-4. GTM and GA4 aren't configured (section 12).
-5. F-10, F-11 and F-14 should be fixed before the test collects data. F-14 inflates the funnel; F-10 and F-11 confuse visitors on edge paths.
+1. Flow B after the email link has not been run against dev: it needs an inbox the testers can open, an OTP test number for the claim, and a real continue token ([integration plan](BACKEND_INTEGRATION_TEST_PLAN.md) section 2).
+2. No real email has been read.
+3. Owner, privacy and backend decisions are open ([OPEN_DECISIONS.md](OPEN_DECISIONS.md)), including consent questions that must be settled before real visitors enter flow B.
+4. GTM and GA4 aren't configured ([GTM_GA4_CHECKLIST.md](GTM_GA4_CHECKLIST.md)), and the HubSpot form ID is missing (D-3).
+5. The contract isn't in this repo.
 
 **Next steps:**
-1. Deploy the backend routes to dev.
-2. Build dev with the switch on.
-3. Re-run `docs/QA/flow-ab-evidence/scripts/` against dev (change `API` and `BASE`), and walk the email steps with a real inbox.
-4. Make the section 14 decisions.
+1. Get an inbox and an OTP test number for dev, then run the rest of the integration plan from `http://localhost:3000`.
+2. Make the decisions in OPEN_DECISIONS.md.
+3. Configure GTM and GA4, and set the HubSpot form ID in a test build.
 
 Then reassess for **READY FOR STAGING**.

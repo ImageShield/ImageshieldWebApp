@@ -34,7 +34,10 @@ on is an open owner decision (see `docs/QA/FLOW_AB_QA_REPORT.md`).
    the other fields.
 2. **Four new events**, one per step after the quiz. They carry only `flow` and the
    attribution fields (`page_variant`, the `utm_*` fields and click IDs), never a
-   name, email, phone number or code. Each is sent at most once per browser tab.
+   name, email, phone number or code. `details_submitted` and `code_verified` are sent
+   at most once per browser tab; `email_verified` and `score_preview_shown` at most
+   once per saved set of answers, across tabs, so a visitor who opens the preview in a
+   second tab is not counted twice.
 
 | Event | Flow | Fires when |
 |---|---|---|
@@ -65,6 +68,10 @@ Example push:
 
 - **Tag** `GA4 - Event - quiz funnel`: add the event parameter `flow` → `{{DLV - flow}}`.
 - **GA4**: register `flow` as an event-scoped custom dimension.
+- **Lead conversion**: add `flow` to whichever tag(s) fire on `score_shown` as well.
+
+The step-by-step version, with checks in GTM Preview, is
+[docs/QA/GTM_GA4_CHECKLIST.md](../QA/GTM_GA4_CHECKLIST.md).
 
 ## Reading the result
 

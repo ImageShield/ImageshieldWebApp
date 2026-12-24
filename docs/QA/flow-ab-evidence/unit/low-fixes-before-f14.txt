@@ -1,0 +1,56 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'vitest' run src/components/score/StepEventsPerCode.test.tsx
+
+ RUN  v4.1.12 /Volumes/Dell_512/Dev/Projects/ImageshieldWebApp
+
+ ❯ src/components/score/StepEventsPerCode.test.tsx (5 tests | 2 failed) 339ms
+     × isn't sent again by a second tab seeing the same code verified 20ms
+     × isn't sent again when the preview opens in a second tab 236ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/score/StepEventsPerCode.test.tsx > email_verified, once per code (QA F-14) > isn't sent again by a second tab seeing the same code verified
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/components/score/StepEventsPerCode.test.tsx:70:38
+     68|     newTab();
+     69|     noteEmailVerified(readSaved()!);
+     70|     expect(pushed("email_verified")).toBe(1);
+       |                                      ^
+     71|   });
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/components/score/StepEventsPerCode.test.tsx > score_preview_shown, once per code (QA F-14) > isn't sent again when the preview opens in a second tab
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/components/score/StepEventsPerCode.test.tsx:99:43
+     97|     render(<ScorePreview />);
+     98|     await screen.findByText(/your risk of likeness abuse is/);
+     99|     expect(pushed("score_preview_shown")).toBe(1);
+       |                                           ^
+    100|     expect(pushed("email_verified")).toBe(1);
+    101|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  13:26:48
+   Duration  1.68s (transform 243ms, setup 0ms, import 427ms, tests 339ms, environment 735ms)
+

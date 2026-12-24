@@ -1,6 +1,6 @@
 // Flow B part 1: email form + email verification
 import fs from "node:fs";
-import { launch, newCtx, watch, BASE, API, SHOTS, tick, dataLayer, storage, record, results, apiCalls, verifyLinkFor, verifyCount, VIS_SCRIPT, toEmailStep, fillEmail } from "./lib.mjs";
+import { launch, newCtx, watch, BASE, API, SHOTS, tick, dataLayer, storage, record, results, apiCalls, verifyLinkFor, verifyCount, VIS_SCRIPT, toEmailStep, fillEmail, continueTokenFor } from "./lib.mjs";
 const RUN = Date.now().toString(36);
 const b = await launch();
 const out = {};
@@ -13,6 +13,10 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   record("BA.0", "flow b: quiz completion routes to /email", /\/email$/.test(new URL(p.url()).pathname), p.url());
   await p.screenshot({ path: SHOTS + "B-email-empty.png", fullPage: true });
   const btn = p.getByRole("button", { name: "See my score" });
+  // contract §1: See my score stays disabled until the 18+ box is ticked
+  record("BA.1a", "See my score disabled until the 18+ box is ticked", await btn.isDisabled());
+  record("BA.1b", "no marketing box on /email (contract: only names, email, 18+)", (await p.locator('input[name="marketing-email-consent"]').count()) === 0 && (await p.locator('form input[type="checkbox"]').count()) === 1);
+  await tick(p, "age-confirmed");
   // empty submit
   await btn.click(); await p.waitForTimeout(400);
   let alert = await p.locator('[role="alert"]').allInnerTexts();
@@ -24,12 +28,15 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   alert = await p.locator('[role="alert"]').allInnerTexts();
   const nativeE = await p.locator('input[name="email"]').evaluate((e) => e.validationMessage);
   record("BA.2", "invalid email blocked, nothing sent", apiCalls(log, "saved-answers").length === 0, `alert=${alert.join("|") || "-"} native=${nativeE || "-"}`);
-  // optional names: blank first name
+  // optional names (contract §1): a blank first name is sent without first_name. The save
+  // is answered 500 here so the page stays for the checks that follow.
+  await ctx.route(SAVE, (r) => r.request().method() === "POST" ? r.fulfill({ status: 500, contentType: "application/json", body: '{"error":"INTERNAL","message":"held"}' }) : r.continue());
   await fillEmail(p, { first: "", last: "", email: "noname." + RUN + "@example.test" });
-  await btn.click(); await p.waitForTimeout(500);
-  alert = await p.locator('[role="alert"]').allInnerTexts();
-  const nativeF = await p.locator('input[name="given-name"]').evaluate((e) => e.validationMessage);
-  record("BA.3", "blank first name: accepted or rejected?", null, `sent=${apiCalls(log, "saved-answers").length} alert=${alert.join("|") || "-"} native=${nativeF || "-"}`);
+  await btn.click(); await p.waitForTimeout(800);
+  const blankSave = apiCalls(log, "saved-answers").filter((r) => r.method === "POST").pop();
+  const blankBody = blankSave ? JSON.parse(blankSave.body) : null;
+  record("BA.3", "blank first and last name accepted; neither sent (contract: optional)", blankBody !== null && !("first_name" in blankBody) && !("last_name" in blankBody), blankBody ? Object.keys(blankBody).join(",") : "not sent");
+  await ctx.unroute(SAVE);
   await fillEmail(p, { first: "Bea", last: "", email: "nolast." + RUN + "@example.test" });
   // 500 failure first
   await ctx.route(SAVE, (r) => r.request().method() === "POST" ? r.fulfill({ status: 500, contentType: "application/json", body: '{"error":"INTERNAL","message":"boom"}' }) : r.continue());
@@ -55,7 +62,6 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   // slow network + double click
   await ctx.route(SAVE, async (r) => { if (r.request().method() === "POST") await new Promise((res) => setTimeout(res, 2500)); return r.continue(); });
   const before = apiCalls(log, "saved-answers").filter((r) => r.method === "POST").length;
-  await tick(p, "marketing-email-consent", true);
   await btn.dblclick();
   await p.waitForTimeout(300);
   const busyText = await p.locator('button[type="submit"]').innerText();
@@ -66,7 +72,8 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   record("BA.9", "double click sends exactly one save", posts.length - before === 1, `${posts.length - before} POSTs`);
   const body = JSON.parse(posts[posts.length - 1].body);
   out.saveBody = { ...body, answers: Object.keys(body.answers) };
-  record("BA.10", "save body: marketing ticked is sent as true", Object.entries(body).some(([k, v]) => /market/i.test(k) && v === true), JSON.stringify(out.saveBody));
+  const CONTRACT_FIELDS = ["quiz_version", "answers", "email", "first_name", "last_name"];
+  record("BA.10", "save body carries only the contract's fields (no marketing field)", Object.keys(body).every((k) => CONTRACT_FIELDS.includes(k)), JSON.stringify(out.saveBody));
   record("BA.11", "save body: blank last name handled", true, `last_name=${JSON.stringify(body.last_name)}`);
   await ctx.unroute(SAVE);
   const st = await storage(p);
@@ -80,7 +87,7 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   out.emailExternal = [...new Set(log.external.map((u) => new URL(u).host))];
   await ctx.close();
 }
-// marketing unticked body + QUIZ_VERSION_INACTIVE
+// contract-only body again + QUIZ_VERSION_INACTIVE
 {
   const ctx = await newCtx(b); const log = ctx.__log; const p = watch(await ctx.newPage(), log);
   await toEmailStep(p);
@@ -88,10 +95,11 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   await ctx.route(SAVE, (r) => r.request().method() === "POST" ? r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"QUIZ_VERSION_INACTIVE","message":"old"}' }) : r.continue());
   await p.getByRole("button", { name: "See my score" }).click(); await p.waitForTimeout(1500);
   const body = JSON.parse(apiCalls(log, "saved-answers").filter((r) => r.method === "POST").pop().body);
-  record("BA.16", "marketing unticked is sent as false", Object.entries(body).some(([k, v]) => /market/i.test(k) && v === false), JSON.stringify(Object.fromEntries(Object.entries(body).filter(([k]) => k !== "answers"))));
+  record("BA.16", "no consent box is sent with the save (contract §1)", !Object.keys(body).some((k) => /market|consent|age/i.test(k)), JSON.stringify(Object.fromEntries(Object.entries(body).filter(([k]) => k !== "answers"))));
   const txt = await p.locator("main").innerText();
   record("BA.17", "QUIZ_VERSION_INACTIVE: back to question 1", /\/quiz\/questions/.test(p.url()), p.url());
   record("BA.18", "QUIZ_VERSION_INACTIVE: user is told why", /updated|changed/i.test(txt), txt.slice(0, 160).replace(/\n/g, " / "));
+  await p.screenshot({ path: SHOTS + "B-restart-notice-updated.png", fullPage: true });
   const refetched = apiCalls(log, "/v1/quiz").filter((r) => r.method === "GET" && r.url.endsWith("/v1/quiz")).length;
   record("BA.19", "quiz definition re-fetched after inactive", refetched >= 2, `${refetched} GET /v1/quiz`);
   await p.screenshot({ path: SHOTS + "B-inactive.png", fullPage: true });
@@ -190,7 +198,7 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   record("BB.20", "email_verified + score_preview_shown fired once in this tab", dl.filter((e) => e === "email_verified").length === 1 && dl.filter((e) => e === "score_preview_shown").length === 1, dl.join(","));
   const dl2 = (await dataLayer(p2)).map((e) => e.event);
   out.tab2Events = dl2;
-  record("BB.21", "second tab re-fires email_verified (per-tab dedupe)", null, dl2.join(","));
+  record("BB.21", "second tab does not re-send email_verified or score_preview_shown (once per code, F-14)", !dl2.includes("email_verified") && !dl2.includes("score_preview_shown"), dl2.join(",") || "(none)");
   // close and reopen browser: carry storage state into a new context
   const state = await ctx.storageState();
   await ctx.close();
@@ -216,8 +224,8 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   await p.waitForURL(/\/check-email/);
   const code1 = JSON.parse((await storage(p)).local["imageshield.saved-answers.v1"]).code;
   await p.getByRole("link", { name: "Change email" }).click(); await p.waitForURL(/\/email/);
-  const pre = [await p.locator('input[name="given-name"]').inputValue(), await p.locator('input[name="family-name"]').inputValue(), await p.locator('input[name="marketing-email-consent"]').isChecked()];
-  record("BB.24", "Change email prefills names and marketing choice", pre[0] === "Cara" && pre[1] === "Changer" && pre[2] === true, JSON.stringify(pre));
+  const pre = [await p.locator('input[name="given-name"]').inputValue(), await p.locator('input[name="family-name"]').inputValue(), await p.locator('input[name="age-confirmed"]').isChecked()];
+  record("BB.24", "Change email prefills the names, with the 18+ box already ticked", pre[0] === "Cara" && pre[1] === "Changer" && pre[2] === true, JSON.stringify(pre));
   await p.locator('input[name="email"]').fill("changed." + RUN + "@example.test");
   await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/);
   const code2 = JSON.parse((await storage(p)).local["imageshield.saved-answers.v1"]).code;
@@ -253,6 +261,54 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   const sa = await p.locator("main").innerText();
   record("BB.9d", "'Start again' shows question 1 and drops the code", /LIKENESS HEALTH QUIZ \(1\//i.test(sa) && !(await storage(p)).local["imageshield.saved-answers.v1"], sa.slice(0, 80).replace(/\n/g, " / "));
   await ctx.close();
+}
+// ---------- contract §7: marketing's continue link, opened on another device ----------
+{
+  const ctx = await newCtx(b); const p = watch(await ctx.newPage(), ctx.__log);
+  const email = "cont." + RUN + "@example.test";
+  await toEmailStep(p); await fillEmail(p, { first: "Cole", email });
+  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/);
+  const code1 = JSON.parse((await storage(p)).local["imageshield.saved-answers.v1"]).code;
+  const token = await continueTokenFor(email);
+  await (await ctx.newPage()).goto(await verifyLinkFor(email));
+  // the second device: a browser that was in flow a
+  const ctx2 = await newCtx(b, { acceptDownloads: false }); const log2 = ctx2.__log; const q = watch(await ctx2.newPage(), log2);
+  const leaks = [];
+  ctx2.on("request", (r) => {
+    const ref = r.headers()["referer"] ?? "";
+    const isContinue = r.url().endsWith("/v1/quiz/saved-answers/continue");
+    /* The page request itself is where the token arrives, by design. */
+    const isArrival = r.isNavigationRequest() && r.url().includes("/continue?t=");
+    if ((!isArrival && r.url().includes(token)) || ref.includes(token) || (!isContinue && (r.postData() ?? "").includes(token))) leaks.push(r.url().slice(0, 100));
+  });
+  await q.goto(BASE + "/"); await q.evaluate(() => localStorage.setItem("imageshield.flow.v1", "a"));
+  await q.goto(BASE + "/continue?t=" + token);
+  const referrerMeta = await q.locator('meta[name="referrer"]').getAttribute("content").catch(() => null);
+  await q.waitForURL(/\/preview/, { timeout: 8000 }).catch(() => {});
+  const st2 = await storage(q);
+  const code2 = st2.local["imageshield.saved-answers.v1"] ? JSON.parse(st2.local["imageshield.saved-answers.v1"]).code : null;
+  record("CN.1", "continue page sends no referrer (meta referrer=no-referrer)", referrerMeta === "no-referrer", String(referrerMeta));
+  record("CN.2", "continue on another device lands on the score preview (email verified)", /\/preview/.test(q.url()), q.url());
+  record("CN.3", "it stores a fresh resume code and puts the browser in flow b", code2 !== null && code2 !== code1 && st2.local["imageshield.flow.v1"] === "b", `flow=${st2.local["imageshield.flow.v1"]} fresh=${code2 !== null && code2 !== code1}`);
+  record("CN.4", "the token is in no URL, referrer or request but the continue body", leaks.length === 0 && !q.url().includes(token), leaks.join(" | ") || "none");
+  await q.getByText(/your risk of likeness abuse is/i).first().waitFor({ timeout: 8000 }).catch(() => {});
+  const ctxt = await q.locator("main").innerText();
+  record("CN.5", "the preview greets without a name (none known on this device)", /There, your risk/i.test(ctxt), ctxt.split("\n").find((l) => /your risk/i.test(l)) ?? "-");
+  await q.waitForTimeout(1500);
+  record("CN.6", "no HubSpot form sent from the continued device", log2.hsforms.length === 0, `${log2.hsforms.length} sends`);
+  const cdl = JSON.stringify(await dataLayer(q));
+  record("CN.7", "neither the token nor the code is in the dataLayer", !cdl.includes(token) && !cdl.includes(code2 ?? "none"));
+  await q.screenshot({ path: SHOTS + "B-continue-preview.png", fullPage: true });
+  // the token is single-use
+  const ctx3 = await newCtx(b); const r3 = watch(await ctx3.newPage(), ctx3.__log);
+  await r3.goto(BASE + "/continue?t=" + token); await r3.waitForTimeout(2500);
+  const t3 = await r3.locator("main").innerText();
+  record("CN.8", "a used token shows 'This link has expired' with a way to the quiz", /This link has expired/.test(t3) && (await r3.getByRole("link", { name: "Take the quiz" }).count()) === 1, t3.replace(/\n/g, " / ").slice(0, 120));
+  await r3.screenshot({ path: SHOTS + "B-continue-expired.png", fullPage: true });
+  // the original device keeps its own code
+  await p.waitForURL(/\/preview/, { timeout: 8000 }).catch(() => {});
+  record("CN.9", "the original device's code still works", /\/preview/.test(p.url()), p.url());
+  await ctx.close(); await ctx2.close(); await ctx3.close();
 }
 fs.writeFileSync(new URL("./flowB1.json", import.meta.url), JSON.stringify({ results, out }, null, 1));
 await b.close();

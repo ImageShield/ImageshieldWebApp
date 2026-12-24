@@ -1,0 +1,27 @@
+npm warn Unknown env config "store-dir". This will error in a future major version of npm. See `npm help npmrc` for supported config options.
+npm notice run imageshield-web@0.1.0 npx
+npm notice run 'vitest' run src/components/quiz/RestartNotice.test.tsx src/components/quiz/Calculating.replace.test.tsx src/components/score/StepEventsPerCode.test.tsx --reporter=verbose
+
+ RUN  v4.1.12 /Volumes/Dell_512/Dev/Projects/ImageshieldWebApp
+
+ ✓ src/components/score/StepEventsPerCode.test.tsx > email_verified, once per code (QA F-14) > isn't sent again by a second tab seeing the same code verified 14ms
+ ✓ src/components/score/StepEventsPerCode.test.tsx > email_verified, once per code (QA F-14) > is still sent by the second tab when the first couldn't send it (no consent there yet) 1ms
+ ✓ src/components/score/StepEventsPerCode.test.tsx > email_verified, once per code (QA F-14) > counts a new code again: saving the answers again starts a new run 1ms
+ ✓ src/components/score/StepEventsPerCode.test.tsx > score_preview_shown, once per code (QA F-14) > isn't sent again when the preview opens in a second tab 235ms
+ ✓ src/components/score/StepEventsPerCode.test.tsx > score_preview_shown, once per code (QA F-14) > keeps the code to itself: nothing about it reaches the dataLayer 83ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /email: the quiz changed while they typed 209ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /check-email: the saved answers are gone 45ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /preview: the quiz changed since they saved 81ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /calculating: the claim finds the quiz changed 1243ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > /calculating: the claim finds the answers gone and no score on record 1239ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > flow b sends the visitor back to the quiz with a reason (QA F-10) > says it once: the next visit to the quiz is plain 42ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > no reason shown when none applies > the visitor pressed 'Start again' on Check your email 23ms
+ ✓ src/components/quiz/Calculating.replace.test.tsx > replacing earlier answers (QA F-11) > 'Try again' after a failed replace retries the replace, without asking again 3774ms
+ ✓ src/components/quiz/RestartNotice.test.tsx > no reason shown when none applies > flow a: a stale quiz on /calculating goes back without a flow b notice 1233ms
+ ✓ src/components/quiz/Calculating.replace.test.tsx > replacing earlier answers (QA F-11) > acts on a claim once, even when the quiz definition arrives afterwards 1284ms
+
+ Test Files  3 passed (3)
+      Tests  15 passed (15)
+   Start at  13:28:02
+   Duration  6.43s (transform 891ms, setup 0ms, import 1.48s, tests 9.52s, environment 2.13s)
+

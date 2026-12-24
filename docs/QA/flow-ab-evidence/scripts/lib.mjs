@@ -106,6 +106,15 @@ export async function verifyLinkFor(email, after = 0) {
   }
   throw new Error("no verify link for " + email);
 }
+/** The continue token the stand-in printed for this address (contract §7). */
+export async function continueTokenFor(email) {
+  for (let i = 0; i < 20; i++) {
+    const hits = fsx.readFileSync(API_LOG, "utf8").split("\n").filter((l) => l.includes(`continue ${email.toLowerCase()}:`));
+    if (hits.length > 0) return hits[hits.length - 1].split(": ").pop().trim();
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("no continue token for " + email);
+}
 export function verifyCount(email) {
   return fsx.readFileSync(API_LOG, "utf8").split("\n").filter((l) => l.includes(`verify ${email.toLowerCase()}:`)).length;
 }
@@ -122,9 +131,11 @@ export async function toEmailStep(page, { flowParam = "?flow=b", consentChoice =
   await doQuiz(page);
   await page.waitForURL(/\/email/);
 }
-export async function fillEmail(page, { first = "Bea", last = "Tester", email, marketing = false } = {}) {
+/** Flow b's email step (contract §1): names, email and the required 18+ box. There is
+ *  no marketing box any more; a `marketing` option from older calls is ignored. */
+export async function fillEmail(page, { first = "Bea", last = "Tester", email, adult = true } = {}) {
   await page.locator('input[name="given-name"]').fill(first);
   await page.locator('input[name="family-name"]').fill(last);
   await page.locator('input[name="email"]').fill(email);
-  await tick(page, "marketing-email-consent", marketing);
+  await tick(page, "age-confirmed", adult);
 }

@@ -1,0 +1,99 @@
+{
+ "results": [
+  {
+   "id": "P4.1",
+   "name": "switch ON: ~50/50 over 300 fresh browsers",
+   "pass": true,
+   "detail": "{\"a\":151,\"b\":149,\"null\":0}"
+  },
+  {
+   "id": "P4.2",
+   "name": "assignment persists across refreshes/pages",
+   "pass": true,
+   "detail": "b,b,b,b"
+  },
+  {
+   "id": "P4.3",
+   "name": "returning visitor (restart) keeps assignment",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "P4.6",
+   "name": "?flow= forces and overwrites the stored flow (switch on)",
+   "pass": true,
+   "detail": "b → a"
+  },
+  {
+   "id": "P4.9",
+   "name": "invalid ?flow values never store anything but a/b",
+   "pass": true,
+   "detail": "before=a after=b"
+  },
+  {
+   "id": "P4.9b",
+   "name": "stored value is exactly 'a' or 'b'",
+   "pass": true,
+   "detail": "b"
+  },
+  {
+   "id": "P4.7",
+   "name": "switch OFF: 40 fresh browsers never get flow b",
+   "pass": true,
+   "detail": "{\"a\":0,\"b\":0,\"null\":40}"
+  },
+  {
+   "id": "P4.bypass",
+   "name": "switch OFF: ?flow=b does not put the visitor into flow b (nothing stored)",
+   "pass": true,
+   "detail": "stored=null"
+  },
+  {
+   "id": "P4.rollback",
+   "name": "switch turned OFF with a stored b: the visitor gets flow a (quiz → /details, events flow=a); stored b kept for re-enable",
+   "pass": true,
+   "detail": "url=http://localhost:3100/details flows=a stored=b"
+  },
+  {
+   "id": "P4.off/email",
+   "name": "switch OFF: /email with a stored b + code hands over to flow a",
+   "pass": true,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "P4.off/check-email",
+   "name": "switch OFF: /check-email with a stored b + code hands over to flow a",
+   "pass": true,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "P4.off/preview",
+   "name": "switch OFF: /preview with a stored b + code hands over to flow a",
+   "pass": true,
+   "detail": "http://localhost:3100/details"
+  },
+  {
+   "id": "P4.offcalls",
+   "name": "switch OFF: no saved-answers call from any flow b screen",
+   "pass": true,
+   "detail": "0 calls"
+  },
+  {
+   "id": "P4.offgate",
+   "name": "switch OFF: no Welcome back prompt despite a saved code",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "P4.10",
+   "name": "different browser sessions get independent assignments",
+   "pass": true,
+   "detail": "see P4.1"
+  }
+ ],
+ "counts": {
+  "a": 151,
+  "b": 149,
+  "null": 0
+ }
+}

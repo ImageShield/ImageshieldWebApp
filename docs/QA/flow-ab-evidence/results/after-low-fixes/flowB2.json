@@ -1,0 +1,306 @@
+{
+ "results": [
+  {
+   "id": "BC.1",
+   "name": "preview shows the score 62 and the first name",
+   "pass": true,
+   "detail": " / Your Likeness Health Score® /  / Pia, your risk of likeness abuse is Moderate. / 62 / 0"
+  },
+  {
+   "id": "BC.2",
+   "name": "preview shows the band",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BC.3",
+   "name": "fixture risk factor / recommendation text NOT in the DOM",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "BC.4",
+   "name": "score API called once on load (StrictMode-safe)",
+   "pass": true,
+   "detail": "1 calls"
+  },
+  {
+   "id": "BC.5",
+   "name": "no answer text from the quiz in the DOM",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BC.6",
+   "name": "resume code not in DOM",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.1",
+   "name": "phone form has data-hs-do-not-collect",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.2",
+   "name": "phone form has no HubSpot hidden phone field",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BC.7",
+   "name": "refresh keeps the preview",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BC.8",
+   "name": "refresh does not re-fire score_preview_shown (same tab)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.3",
+   "name": "disabled without consents",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.4",
+   "name": "disabled with SMS only",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.5",
+   "name": "disabled with 18+ only",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.6",
+   "name": "enabled with SMS + 18+, promo optional",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.7",
+   "name": "invalid phone number rejected with a message",
+   "pass": true,
+   "detail": "Enter your number with its country code|"
+  },
+  {
+   "id": "BD.8",
+   "name": "OTP send 429 shows a message, stays",
+   "pass": true,
+   "detail": "X.|"
+  },
+  {
+   "id": "BD.9",
+   "name": "OTP request carries only the phone (phone_e164)",
+   "pass": true,
+   "detail": "{\"phone_e164\":\"+12025502XXXX\"}"
+  },
+  {
+   "id": "BD.10",
+   "name": "SMS consents (incl. promo ticked) recorded anywhere?",
+   "pass": null,
+   "detail": "not sent to the API; form excluded from HubSpot → no record"
+  },
+  {
+   "id": "BD.11",
+   "name": "wrong OTP: error, stays",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BD.12",
+   "name": "resend cooldown shown",
+   "pass": true,
+   "detail": "Resend code in 29s"
+  },
+  {
+   "id": "BD.13",
+   "name": "'Use a different number' goes back to /preview in flow b",
+   "pass": true,
+   "detail": "/preview"
+  },
+  {
+   "id": "BE.1",
+   "name": "claim → /score with 62",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.2",
+   "name": "401 on claim → token refresh → retried once",
+   "pass": true,
+   "detail": "claims=2 refresh=1"
+  },
+  {
+   "id": "BE.3",
+   "name": "claim has bearer auth and code only in the body",
+   "pass": true,
+   "detail": "{\"resume_code\":\"<code>\"}"
+  },
+  {
+   "id": "BE.4",
+   "name": "profile PATCH writes first_name only (no last_name/email)",
+   "pass": true,
+   "detail": "{\"first_name\":\"Pia\",\"date_of_birth\":\"2005-01-01\"}"
+  },
+  {
+   "id": "BE.5",
+   "name": "flow b does not POST /v1/me/email or /v1/quiz/responses",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.6",
+   "name": "resume code cleared after successful claim",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.7",
+   "name": "cookies rejected in this run: no analytics events pushed at all (consent respected)",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "BE.8",
+   "name": "no resume code / email / phone in any dataLayer entry",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.9",
+   "name": "refresh after claim keeps the score",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.10",
+   "name": "Back from /score does not re-post answers",
+   "pass": true,
+   "detail": "url=http://localhost:3300/score responses+0 claims+0"
+  },
+  {
+   "id": "BE.11",
+   "name": "spent (claimed) code: /preview handles 'gone'",
+   "pass": true,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BC.9",
+   "name": "invalid code on /preview: dropped, sent back to the quiz",
+   "pass": true,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BC.10",
+   "name": "expired code (client expiry): dropped, no API call with it",
+   "pass": true,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BC.11",
+   "name": "unverified code on /preview → /check-email",
+   "pass": true,
+   "detail": "http://localhost:3300/check-email"
+  },
+  {
+   "id": "BC.12/email",
+   "name": "direct /email with no state",
+   "pass": null,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BC.12/check-email",
+   "name": "direct /check-email with no state",
+   "pass": null,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BC.12/preview",
+   "name": "direct /preview with no state",
+   "pass": null,
+   "detail": "http://localhost:3300/quiz/questions"
+  },
+  {
+   "id": "BE.keep.1",
+   "name": "existing completed account: replace prompt shown",
+   "pass": true,
+   "detail": "http://localhost:3300/calculating"
+  },
+  {
+   "id": "BE.keep.2",
+   "name": "decline → /score with earlier answers, no replace claim",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.keep.3",
+   "name": "decline: resume code cleared?",
+   "pass": null,
+   "detail": "cleared"
+  },
+  {
+   "id": "BE.keep.4",
+   "name": "Back from /score after declining does NOT post the new answers",
+   "pass": true,
+   "detail": "url=http://localhost:3300/score POST /v1/quiz/responses +0"
+  },
+  {
+   "id": "BE.replace.1",
+   "name": "existing completed account: replace prompt shown",
+   "pass": true,
+   "detail": "http://localhost:3300/calculating"
+  },
+  {
+   "id": "BE.replace.2",
+   "name": "replace failure: error shown, code kept",
+   "pass": true,
+   "detail": "We couldn't finish scoring your quiz | We couldn't save your answers. Please try again. Your answers are still here and your number is verified - nothing needs re-sending. | Try again"
+  },
+  {
+   "id": "BE.replace.3",
+   "name": "after a failed replace, 'Try again' retries the replace (not re-asks)",
+   "pass": true,
+   "detail": "http://localhost:3300/score"
+  },
+  {
+   "id": "BE.replace.4",
+   "name": "replace → /score, code cleared",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.inuse.1",
+   "name": "first account gets the email",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "BE.inuse.2",
+   "name": "second account: 'email in use' notice shown",
+   "pass": true,
+   "detail": "This email is already on another ImageShield account. Your answers are saved to this one."
+  }
+ ],
+ "out": {
+  "patch": [
+   "{\"first_name\":\"Pia\",\"date_of_birth\":\"2005-01-01\"}"
+  ],
+  "backUrl": "http://localhost:3300/score",
+  "B2_console": [
+   "[error] Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "B2_errors": [],
+  "B2_failed": []
+ }
+}

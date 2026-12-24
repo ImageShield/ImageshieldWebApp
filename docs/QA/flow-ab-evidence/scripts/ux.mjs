@@ -13,7 +13,7 @@ const fbq = (p) => p.evaluate(() => JSON.parse(JSON.stringify((window.fbq && win
   await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/check-email/);
   const v = await ctx.newPage(); await v.goto(await verifyLinkFor(email)); await v.close();
   await p.waitForURL(/preview/, { timeout: 8000 }); await p.waitForTimeout(1200);
-  await fillPhone(p, "2028" + PH); await tick(p, "sms-consent"); await tick(p, "age-confirmed");
+  await fillPhone(p, "2028" + PH); await tick(p, "sms-consent");
   await p.getByRole("button", { name: "See my full report" }).click(); await enterOtp(p); await waitScore(p);
   const dl = await allDL(p);
   const events = dl.filter((e) => e && e.event && !String(e.event).startsWith("gtm."));
@@ -73,8 +73,10 @@ for (const [name, vp] of Object.entries(VPS)) {
   for (let i = 0; i < 6; i++) { order.push(await p.evaluate(() => { const e = document.activeElement; return e.name || e.getAttribute("aria-label") || e.innerText?.trim().slice(0, 30) || e.tagName; })); await p.keyboard.press("Tab"); }
   record("AX.2", "/email keyboard tab order", null, order.join(" → "));
   await p.locator('input[name="given-name"]').fill("K"); await p.locator('input[name="email"]').fill("k@example.test");
-  await p.locator('input[name="marketing-email-consent"]').focus(); await p.keyboard.press("Space");
-  record("AX.3", "marketing checkbox toggles with keyboard", await p.locator('input[name="marketing-email-consent"]').isChecked());
+  const adultWas = await p.locator('input[name="age-confirmed"]').isChecked();
+  await p.locator('input[name="age-confirmed"]').focus(); await p.keyboard.press("Space");
+  record("AX.3", "18+ checkbox toggles with keyboard", (await p.locator('input[name="age-confirmed"]').isChecked()) !== adultWas);
+  if (!(await p.locator('input[name="age-confirmed"]').isChecked())) await p.keyboard.press("Space");
   // error announcement with JS validation (bypass native validation)
   await p.locator('input[name="email"]').fill("k@x");
   await p.locator("form").first().evaluate((f) => f.setAttribute("novalidate", ""));

@@ -20,7 +20,7 @@ async function toPreview({ email, first = "Pia", marketing = false, viewport } =
   return { ctx, log, p };
 }
 async function phoneStep(p, number) {
-  await fillPhone(p, number); await tick(p, "sms-consent"); await tick(p, "age-confirmed");
+  await fillPhone(p, number); await tick(p, "sms-consent");
   await p.getByRole("button", { name: "See my full report" }).click();
 }
 
@@ -51,9 +51,9 @@ async function phoneStep(p, number) {
   const btn = p.getByRole("button", { name: "See my full report" });
   await fillPhone(p, "12");
   record("BD.3", "disabled without consents", await btn.isDisabled());
-  await tick(p, "sms-consent"); record("BD.4", "disabled with SMS only", await btn.isDisabled());
-  await tick(p, "sms-consent", false); await tick(p, "age-confirmed"); record("BD.5", "disabled with 18+ only", await btn.isDisabled());
-  await tick(p, "sms-consent"); record("BD.6", "enabled with SMS + 18+, promo optional", await btn.isEnabled());
+  await tick(p, "sms-consent"); record("BD.4", "enabled with the SMS consent alone (18+ not asked again)", await btn.isEnabled());
+  record("BD.5", "no 18+ box on the phone step (it moved to /email, contract §1)", (await p.locator('input[name="age-confirmed"]').count()) === 0);
+  record("BD.6", "promotional SMS opt-in optional", await btn.isEnabled());
   await btn.click(); await p.waitForTimeout(800);
   const al = await p.locator('[role="alert"]').allInnerTexts();
   record("BD.7", "invalid phone number rejected with a message", /\/preview/.test(p.url()) && al.length > 0, al.join("|"));
