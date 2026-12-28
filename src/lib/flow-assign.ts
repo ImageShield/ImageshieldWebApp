@@ -13,7 +13,7 @@ let inFlight: Promise<Flow> | null = null;
  * hands the flows out in pairs so both end up with the same number of quiz finishers.
  *
  * Called once, when an adult finishes the quiz. A browser that already has a flow - kept
- * from before, forced with `?flow=`, in a demo, or in flow a because the split is off or
+ * from before, forced with `?flow=`, or in flow a because the split is off or
  * nothing can be stored - gets that one and the API is not asked, so it isn't counted.
  *
  * Any failure, an answer that is neither `a` nor `b`, or no answer within 3 seconds:

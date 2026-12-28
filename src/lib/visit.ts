@@ -17,7 +17,6 @@
  */
 
 import { ApiFailure, call } from "./api-client";
-import { inDemo } from "./demo/demo";
 import { countedFlow } from "./flow";
 import type { QuizAnswers } from "./quiz";
 
@@ -58,7 +57,7 @@ export function forgetVisit(): void {
  * go with the save.
  */
 export function openVisit(quizVersion: string, answers: QuizAnswers): void {
-  if (inDemo() || opening !== null || visitCode() !== null) return;
+  if (opening !== null || visitCode() !== null) return;
   const flow = countedFlow();
   opening = call<{ visit_code?: unknown }>("POST", "/v1/quiz/visits", {
     body: { quiz_version: quizVersion, answers, ...(flow ? { flow } : {}) },
@@ -76,7 +75,6 @@ export function openVisit(quizVersion: string, answers: QuizAnswers): void {
 
 /** Flow a's details step. Sent again when the visitor comes back and corrects them. */
 export async function noteVisitDetails(details: { email: string; phone: string }): Promise<void> {
-  if (inDemo()) return;
   await opening;
   const code = visitCode();
   if (code === null) return;

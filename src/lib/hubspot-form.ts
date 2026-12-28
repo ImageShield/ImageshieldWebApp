@@ -1,7 +1,6 @@
 "use client";
 
 import { readConsent } from "./consent";
-import { inDemo } from "./demo/demo";
 import type { Flow } from "./flow";
 
 /** The HubSpot account imageshield.com runs. */
@@ -47,8 +46,6 @@ export async function submitEmailForm(fields: {
   flow: Flow | null;
 }): Promise<boolean> {
   if (!emailFormConfigured()) return false;
-  /* A demo's address is made up for the demo: HubSpot is not told about it. */
-  if (inDemo()) return false;
   if (readConsent()?.marketing !== true) return false;
 
   const hutk = hubspotUtk();

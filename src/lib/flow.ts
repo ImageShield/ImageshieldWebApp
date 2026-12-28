@@ -1,7 +1,5 @@
 "use client";
 
-import { demoFlow, inDemo, setDemoFlow } from "./demo/demo";
-
 /**
  * Which sign-up flow this browser is in, for the 50/50 test.
  *
@@ -34,13 +32,9 @@ import { demoFlow, inDemo, setDemoFlow } from "./demo/demo";
  */
 export type Flow = "a" | "b";
 
-/**
- * Whether the 50/50 split is running. Read at build time, like every NEXT_PUBLIC_ value -
- * or in demo mode (./demo/demo.ts), where the flow is the one the demo shows and flow b's
- * screens work whatever the switch says, because nothing they call leaves the browser.
- */
+/** Whether the 50/50 split is running. Read at build time, like every NEXT_PUBLIC_ value. */
 export function splitRunning(): boolean {
-  return process.env.NEXT_PUBLIC_SIGNUP_AB_TEST?.trim().toLowerCase() === "on" || inDemo();
+  return process.env.NEXT_PUBLIC_SIGNUP_AB_TEST?.trim().toLowerCase() === "on";
 }
 
 const KEY = "imageshield.flow.v1";
@@ -95,9 +89,6 @@ export function knownFlow(
   search: string = typeof window === "undefined" ? "" : window.location.search,
 ): Flow | null {
   if (typeof window === "undefined") return "a";
-  /* A demo shows the flow it was started for, and stores nothing of a visitor's own. */
-  const demo = demoFlow();
-  if (demo !== null) return demo;
   if (!splitRunning()) return "a";
   const stored = readStored();
   if (stored === "unavailable") return "a";
@@ -135,11 +126,11 @@ function markForced(): void {
 
 /**
  * The flow to report to our API and HubSpot: the one this browser was given and keeps.
- * Null for a visitor outside the test - none given yet, the split off, a demo, nothing
- * can be stored - and for a flow forced with `?flow=`, which is testing (contract §0).
+ * Null for a visitor outside the test - none given yet, the split off, nothing can
+ * be stored - and for a flow forced with `?flow=`, which is testing (contract §0).
  */
 export function countedFlow(): Flow | null {
-  if (typeof window === "undefined" || inDemo() || !splitRunning()) return null;
+  if (typeof window === "undefined" || !splitRunning()) return null;
   const flow = knownFlow();
   try {
     if (flow === null || window.localStorage.getItem(FORCED_KEY) === "1") return null;
@@ -157,7 +148,6 @@ export function countedFlow(): Flow | null {
  */
 export function joinFlowB(): boolean {
   if (typeof window === "undefined" || !splitRunning()) return false;
-  if (inDemo()) return setDemoFlow("b");
   if (readStored() === "unavailable") return false;
   return store("b");
 }

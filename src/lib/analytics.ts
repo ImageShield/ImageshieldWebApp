@@ -4,7 +4,6 @@ import { ANSWER_ANALYTICS_APPROVED } from "./analytics-approval";
 import { type MappedQuestion, QUIZ_ANALYTICS_MAP } from "./analytics-quiz-map";
 import { freezeAttribution, getAttribution } from "./attribution";
 import { readConsent } from "./consent";
-import { inDemo } from "./demo/demo";
 import { knownFlow } from "./flow";
 import { readFunnel } from "./funnel-state";
 import { saidUnder18 } from "./not-eligible";
@@ -262,8 +261,6 @@ function markSent(sent: Set<string>, key: string): void {
  */
 export function track(e: AnalyticsEvent): boolean {
   if (typeof window === "undefined") return false;
-  /* A demo is sample data shown to colleagues: none of it is a visitor to count. */
-  if (inDemo()) return false;
   if (readConsent()?.analytics !== true) return false;
   const dataLayer = (window as Window & { dataLayer?: unknown[] }).dataLayer;
   if (!Array.isArray(dataLayer)) return false;

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiFailure } from "./api-client";
-import { startDemo } from "./demo/demo";
 import { currentFlow, keepFlow } from "./flow";
 import { noteVisitDetails, openVisit, visitCode, withVisit } from "./visit";
 
@@ -65,14 +64,6 @@ describe("openVisit", () => {
     hold("old", Date.now() - 31 * 24 * 60 * 60_000);
     expect(visitCode()).toBeNull();
     expect(window.localStorage.getItem(KEY)).toBeNull();
-  });
-
-  it("sends nothing in a demo", async () => {
-    startDemo("a");
-    openVisit("v17", ANSWERS);
-    await noteVisitDetails(DETAILS);
-    expect(visitCode()).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

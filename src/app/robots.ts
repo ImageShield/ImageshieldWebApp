@@ -8,8 +8,7 @@ import { FLOW_B_PATHS, NOT_ELIGIBLE_PATH, STEP_PATHS } from "@/lib/funnel";
  * the public face of the funnel. Everything after it is somebody's own session: their
  * contact form, code entry, loading screen and score, plus the not-eligible page and the
  * API routes - and flow b's email, check-email and score-preview screens, for the same
- * reasons. None of those has anything to index and several are personal. `/demo` (and
- * its inbox) is demo mode's way in, for colleagues, never for search.
+ * reasons. None of those has anything to index and several are personal.
  *
  * `/quiz/questions` is not listed: a crawler that follows the intro lands there, and an
  * unanswered question is harmless. Note robots.txt only asks crawlers not to fetch; it
@@ -33,7 +32,6 @@ export default function robots(): MetadataRoute.Robots {
         FLOW_B_PATHS.continue,
         NOT_ELIGIBLE_PATH,
         "/api/",
-        "/demo",
       ],
     },
   };

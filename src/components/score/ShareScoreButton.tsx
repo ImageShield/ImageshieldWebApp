@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { accessToken } from "@/lib/browser-session";
-import { inDemo } from "@/lib/demo/demo";
-import { useInDemo } from "@/lib/demo/use-in-demo";
 import { POSTER_FILENAME, shareCaption } from "@/lib/score-share";
 import { Share } from "../funnel/icons";
 
@@ -107,30 +105,22 @@ async function copy(text: string): Promise<boolean> {
  *
  * `score` and `band` are the values the page renders, passed straight in, so the
  * caption can't disagree with the number on screen.
- *
- * Not in demo mode: the picture is drawn by our server from the real API, which a
- * demo's sample session is not signed in to.
  */
-export function ShareScoreButton(props: ShareProps) {
-  const demo = useInDemo();
-  return demo ? null : <ShareButton {...props} />;
-}
-
-type ShareProps = {
+export function ShareScoreButton({
+  score,
+  band,
+  className = "",
+}: {
   score: number;
   band: string;
   className?: string;
-};
-
-function ShareButton({ score, band, className = "" }: ShareProps) {
+}) {
   const key = `${score}|${band}`;
   const file = useRef<File | null>(null);
   const busy = useRef(false);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
-    /* Read here too: the hook above is false for the render that hydrates. */
-    if (inDemo()) return;
     let live = true;
     void poster(key).then((ready) => {
       if (live) file.current = ready;
