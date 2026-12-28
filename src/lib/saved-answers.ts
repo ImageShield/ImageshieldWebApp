@@ -171,11 +171,7 @@ export function noteEmailVerified(saved: SavedAnswers): void {
   /* A code from marketing's continue link (contract §7) comes without the name and
      email: HubSpot already has this contact, and there is nothing to send it. */
   if (saved.hubspotSent || hubspotInFlight !== null || saved.email === "") return;
-  hubspotInFlight = submitEmailForm({
-    firstName: saved.firstName,
-    email: saved.email,
-    flow: currentFlow(),
-  })
+  hubspotInFlight = submitEmailForm({ firstName: saved.firstName, email: saved.email })
     .then((sent) => {
       if (sent) markOnCode(code, { hubspotSent: true });
     })

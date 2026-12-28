@@ -14,7 +14,7 @@ Findings IDs (F-nn) refer to the [QA report](FLOW_AB_QA_REPORT.md), section 8.
 |---|---|---|---|---|
 | D-1 | SMS consent persistence in flow B (F-04) | Owner + privacy + backend | Staging | Open (the contract sends no box to the API) |
 | D-2 | HubSpot form send: gate on cookie-banner marketing consent? (F-07) | Owner + privacy | Staging | Open (narrowed: the "Email me" box is gone) |
-| D-3 | HubSpot form ID for the flow B email form | Marketing / HubSpot admin | Staging | Form ID received 2026-12-28; to be set in Amplify and tested |
+| D-3 | HubSpot form ID for the flow B email form | Marketing / HubSpot admin | Staging | **Missing** |
 | D-4 | Shared-device resume-code policy (F-08) | Owner + backend + privacy | Staging | Open |
 | D-5 | `?flow=` overrides in a production build | Owner | Production | Open |
 | D-6 | Name optionality on `/email` (F-17) | Contract | — | **Settled by the contract**: both optional (`a66d022`) |
@@ -57,11 +57,9 @@ The contract (§3) asks for the send on the first `ready` and says HubSpot's "Se
 
 **Technical note:** the "sent" mark used to be written to whatever code the device held when the send finished. Since `e28baea` it's written only when the code still matches. The send itself is unchanged.
 
-## D-3. HubSpot form ID (received, not yet live)
+## D-3. HubSpot form ID (missing)
 
-**2026-12-28:** Shivani sent the form: `c6dff913-8a6a-441b-acc5-4113e7f18c9b`. Its public definition shows it published, with no CAPTCHA, and with the fields `firstname`, `email` (the only required one), `lastname` and a hidden `imageshield_quiz_flow` (`a` or `b`). Flow B now sends `imageshield_quiz_flow` with the first name and email. That answers 1 and 2 below; 3 to 5 are open.
-
-Until `NEXT_PUBLIC_HUBSPOT_EMAIL_FORM_ID` is set in a build, that build sends nothing to HubSpot from flow B. The portal is `20495177` (in `src/lib/hubspot-form.ts`).
+`NEXT_PUBLIC_HUBSPOT_EMAIL_FORM_ID` is unset, so **nothing is sent to HubSpot today**. The portal is `20495177` (in `src/lib/hubspot-form.ts`).
 
 **Needed from the HubSpot admin:**
 1. The GUID of the form flow B should submit to, whether new or existing.
