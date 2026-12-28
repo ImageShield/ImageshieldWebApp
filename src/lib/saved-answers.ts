@@ -19,14 +19,14 @@
  * link or a URL. Nothing in this module logs.
  *
  * Kept beside it, and cleared with it: the first name (written to the profile after the
- * code), the email (for the "we've sent a link to" screen and the HubSpot form send,
+ * code), the last name (for the HubSpot form send), the email (for the "we've sent a link to" screen and the HubSpot form send,
  * both of which can happen in a later visit than the one that saved), and whether this
  * browser has already sent HubSpot the form.
  */
 
 import { trackStep } from "./analytics";
 import { ApiFailure, call, callAsUser } from "./api-client";
-import { currentFlow } from "./flow";
+import { countedFlow, currentFlow } from "./flow";
 import { submitEmailForm } from "./hubspot-form";
 import type { QuizAnswers } from "./quiz";
 import type { RestartReason } from "./restart-notice";
@@ -39,6 +39,8 @@ export type SavedAnswers = {
   /** ISO instant, 30 days after the save. Past it the code is dead. */
   expiresAt: string;
   firstName: string;
+  /** For the HubSpot send. Missing on codes kept before 2026-12-28. */
+  lastName?: string;
   email: string;
   /** Set once this browser has sent HubSpot the name and email (first `ready`). */
   hubspotSent?: boolean;
@@ -173,8 +175,9 @@ export function noteEmailVerified(saved: SavedAnswers): void {
   if (saved.hubspotSent || hubspotInFlight !== null || saved.email === "") return;
   hubspotInFlight = submitEmailForm({
     firstName: saved.firstName,
+    lastName: saved.lastName ?? "",
     email: saved.email,
-    flow: currentFlow(),
+    flow: countedFlow(),
   })
     .then((sent) => {
       if (sent) markOnCode(code, { hubspotSent: true });

@@ -131,6 +131,7 @@ describe("EmailForm (flow b)", () => {
       code: "rc-1",
       expiresAt: "2099-01-01T00:00:00.000Z",
       firstName: "Sam",
+      lastName: "Rivera",
       email: "sam@example.com",
     });
     /* The answers stay in this tab for "Change email". */

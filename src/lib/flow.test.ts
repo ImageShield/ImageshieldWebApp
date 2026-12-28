@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentFlow, forcedFlow } from "./flow";
+import { countedFlow, currentFlow, forcedFlow, keepFlow, knownFlow } from "./flow";
 
 const KEY = "imageshield.flow.v1";
 
@@ -12,36 +12,55 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("currentFlow", () => {
-  it("picks a on a low draw and b on a high one, 50/50", () => {
-    expect(currentFlow("", () => 0.49)).toBe("a");
-    window.localStorage.clear();
-    expect(currentFlow("", () => 0.5)).toBe("b");
+describe("knownFlow", () => {
+  it("has none for a new visitor, who is shown flow a and has nothing stored", () => {
+    expect(knownFlow("")).toBeNull();
+    expect(currentFlow("")).toBe("a");
+    expect(window.localStorage.length).toBe(0);
   });
 
-  it("keeps the first pick in localStorage, so a returning visitor gets the same flow", () => {
-    expect(currentFlow("", () => 0.9)).toBe("b");
-    expect(window.localStorage.getItem(KEY)).toBe("b");
-    expect(currentFlow("", () => 0.1)).toBe("b");
+  it.each(["a", "b"] as const)("is the kept flow %s for a returning visitor", (flow) => {
+    keepFlow(flow);
+    expect(knownFlow("")).toBe(flow);
+    expect(currentFlow("")).toBe(flow);
   });
 
   it("lets ?flow= force either flow, and keeps the forced one for the next screen", () => {
-    expect(currentFlow("", () => 0.1)).toBe("a");
-    expect(currentFlow("?flow=b", () => 0.1)).toBe("b");
-    expect(currentFlow("", () => 0.1)).toBe("b");
-    expect(currentFlow("?flow=A", () => 0.9)).toBe("a");
+    keepFlow("a");
+    expect(currentFlow("?flow=b")).toBe("b");
+    expect(currentFlow("")).toBe("b");
+    expect(currentFlow("?flow=A")).toBe("a");
     expect(window.localStorage.getItem(KEY)).toBe("a");
   });
 
   it("ignores a ?flow= that is neither a nor b", () => {
-    expect(currentFlow("?flow=c", () => 0.9)).toBe("b");
+    expect(knownFlow("?flow=c")).toBeNull();
     expect(forcedFlow("?flow=")).toBeNull();
   });
 
-  it("stores only a or b, and replaces anything else it finds", () => {
+  it("ignores anything else it finds stored", () => {
     window.localStorage.setItem(KEY, "control");
-    expect(currentFlow("", () => 0.1)).toBe("a");
-    expect(window.localStorage.getItem(KEY)).toBe("a");
+    expect(knownFlow("")).toBeNull();
+  });
+});
+
+describe("countedFlow", () => {
+  it("is the flow a visitor was given, and null before there is one", () => {
+    expect(countedFlow()).toBeNull();
+    keepFlow("b");
+    expect(countedFlow()).toBe("b");
+  });
+
+  it("is null once ?flow= has forced it, on later screens too", () => {
+    currentFlow("?flow=b");
+    expect(currentFlow("")).toBe("b");
+    expect(countedFlow()).toBeNull();
+  });
+
+  it("is null when ?flow= names the flow the browser already had", () => {
+    keepFlow("b");
+    currentFlow("?flow=b");
+    expect(countedFlow()).toBeNull();
   });
 });
 
@@ -51,27 +70,27 @@ describe("with the split switched off", () => {
   });
 
   it("puts everyone in flow a, and stores nothing, so switching on later still splits them", () => {
-    expect(currentFlow("", () => 0.99)).toBe("a");
+    expect(currentFlow("")).toBe("a");
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
   /* QA F-01: off is a kill switch. A leaked tester link must not put a real visitor
      into flow b, and switching off must take back everyone already in it. */
   it("ignores ?flow=b: the URL can't turn flow b on", () => {
-    expect(currentFlow("?flow=b", () => 0.1)).toBe("a");
-    expect(currentFlow("", () => 0.1)).toBe("a");
+    expect(currentFlow("?flow=b")).toBe("a");
+    expect(currentFlow("")).toBe("a");
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
   it("ignores a stored b, so switching off moves those visitors back to flow a", () => {
     window.localStorage.setItem(KEY, "b");
-    expect(currentFlow("", () => 0.9)).toBe("a");
-    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
+    expect(currentFlow("")).toBe("a");
+    expect(currentFlow("?flow=b")).toBe("a");
   });
 
   it("leaves the stored assignment alone, so switching back on returns each visitor to theirs", () => {
     window.localStorage.setItem(KEY, "b");
-    currentFlow("?flow=a", () => 0.1);
+    currentFlow("?flow=a");
     expect(window.localStorage.getItem(KEY)).toBe("b");
   });
 });
@@ -87,16 +106,16 @@ describe("without working localStorage", () => {
     vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError");
     });
-    expect(currentFlow("", () => 0.9)).toBe("a");
-    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
+    expect(currentFlow("")).toBe("a");
+    expect(currentFlow("?flow=b")).toBe("a");
   });
 
   it("is flow a when the pick can't be stored, rather than a fresh pick on every call", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
     });
-    expect(currentFlow("", () => 0.9)).toBe("a");
-    expect(currentFlow("?flow=b", () => 0.9)).toBe("a");
-    expect(currentFlow("", () => 0.9)).toBe("a");
+    expect(currentFlow("")).toBe("a");
+    expect(currentFlow("?flow=b")).toBe("a");
+    expect(currentFlow("")).toBe("a");
   });
 });

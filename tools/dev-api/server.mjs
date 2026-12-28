@@ -88,6 +88,8 @@ const access = new Map();
 const refresh = new Map();
 
 let quizWriteFailed = false;
+/** The second flow of the pair being handed out, or null when a new pair is due. */
+let nextFlow = null;
 
 /**
  * Flow b's saved answers (WEB-CONTRACT-2026-12-23-SAVED-QUIZ-ANSWERS), by resume code.
@@ -458,6 +460,22 @@ const ROUTES = {
 
   /* ── flow b ─────────────────────────────────────────────────────────────── */
 
+  /* Handed out in pairs, one a and one b, a coin deciding which comes first (contract
+     §0). An empty JSON body is refused, as the real API does. */
+  "POST /v1/quiz/flow": (req, res, body) => {
+    if (body === null || typeof body !== "object" || Object.keys(body).length > 0) {
+      return fail(res, 400, "VALIDATION_FAILED", "body: expected {}");
+    }
+    if (nextFlow === null) {
+      const flow = Math.random() < 0.5 ? "a" : "b";
+      nextFlow = flow === "a" ? "b" : "a";
+      return send(res, 200, { flow });
+    }
+    const flow = nextFlow;
+    nextFlow = null;
+    return send(res, 200, { flow });
+  },
+
   "POST /v1/quiz/saved-answers": (req, res, body) => {
     const unknown = Object.keys(body ?? {}).filter((key) => !SAVE_FIELDS.has(key));
     if (unknown.length > 0) {
@@ -632,6 +650,7 @@ const ANONYMOUS = new Set([
   "POST /v1/auth/otp/verify",
   "POST /v1/auth/refresh",
   "GET /v1/quiz",
+  "POST /v1/quiz/flow",
   "POST /v1/quiz/saved-answers",
   "GET /v1/quiz/saved-answers/verify",
   "POST /v1/quiz/saved-answers/resend",

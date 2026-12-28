@@ -24,9 +24,10 @@ function hubspotUtk(): string | undefined {
 }
 
 /**
- * Sends HubSpot the first name, email and sign-up flow through its Forms API, once flow
- * b's email is verified. The flow goes in the contact property `imageshield_quiz_flow`,
- * whose only options are `a` and `b`. HubSpot's "Set Contact Source" workflow reads this
+ * Sends HubSpot the name, email and sign-up flow through its Forms API, once flow b's email
+ * is verified. The flow goes in the contact property `imageshield_quiz_flow`,
+ * whose only options are `a` and `b`; null leaves it out, for a flow forced with `?flow=`.
+ * A blank last name is left out too, so it can't blank one HubSpot already holds. HubSpot's "Set Contact Source" workflow reads this
  * submission; our backend sends the same contact (keyed on the same email) with the
  * score, so whichever lands first there is one contact.
  *
@@ -41,8 +42,9 @@ function hubspotUtk(): string | undefined {
  */
 export async function submitEmailForm(fields: {
   firstName: string;
+  lastName: string;
   email: string;
-  flow: Flow;
+  flow: Flow | null;
 }): Promise<boolean> {
   if (!emailFormConfigured()) return false;
   /* A demo's address is made up for the demo: HubSpot is not told about it. */
@@ -59,8 +61,13 @@ export async function submitEmailForm(fields: {
         body: JSON.stringify({
           fields: [
             { objectTypeId: "0-1", name: "firstname", value: fields.firstName },
+            ...(fields.lastName
+              ? [{ objectTypeId: "0-1", name: "lastname", value: fields.lastName }]
+              : []),
             { objectTypeId: "0-1", name: "email", value: fields.email },
-            { objectTypeId: "0-1", name: "imageshield_quiz_flow", value: fields.flow },
+            ...(fields.flow
+              ? [{ objectTypeId: "0-1", name: "imageshield_quiz_flow", value: fields.flow }]
+              : []),
           ],
           context: {
             ...(hutk ? { hutk } : {}),

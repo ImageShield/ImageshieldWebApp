@@ -8,8 +8,10 @@ answers) is not on production yet.
 
 ## The test
 
-Half of all visitors get each sign-up flow, chosen at random on their first visit and
-kept in that browser, so a returning visitor gets the same one.
+Half of everyone who finishes the quiz gets each sign-up flow. The API hands them out in
+pairs as the quiz ends (`POST /v1/quiz/flow`), and the flow is kept in that browser, so a
+returning visitor gets the same one. If the API doesn't answer within 3 seconds, the
+browser picks at random.
 
 | Flow | After the quiz |
 |---|---|
@@ -29,9 +31,11 @@ on is an open owner decision (see `docs/QA/FLOW_AB_QA_REPORT.md`).
 
 ## What changes in the data layer
 
-1. **Every event now carries `flow`**, `"a"` or `"b"`: the three quiz events,
+1. **Every event from `quiz_complete` on carries `flow`**, `"a"` or `"b"`: that one,
    `score_shown`, and the four new events below. It is cleared after each event, like
-   the other fields.
+   the other fields. A new visitor has no flow until the quiz ends, so their `quiz_start`
+   and `quiz_answer` events carry none; a returning visitor's do. Don't split those two
+   events by flow.
 2. **Four new events**, one per step after the quiz. They carry only `flow` and the
    attribution fields (`page_variant`, the `utm_*` fields and click IDs), never a
    name, email, phone number or code. `details_submitted` and `code_verified` are sent

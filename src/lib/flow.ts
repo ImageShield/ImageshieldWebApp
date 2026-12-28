@@ -9,14 +9,15 @@ import { demoFlow, inDemo, setDemoFlow } from "./demo/demo";
  *   b   name and email, a link to verify the email, the score, then the phone and the
  *       code to see the rest (WEB-CONTRACT-2026-12-23-SAVED-QUIZ-ANSWERS).
  *
- * Picked at random on a browser's first visit and kept in localStorage, so a visitor
- * who comes back gets the same flow - and so the email link, which a phone may open in
- * another browser, comes back to a page that is still in flow b. Only `a` or `b` is ever
- * stored.
+ * The API hands it out when the visitor finishes the quiz (contract §0; `assignFlow` in
+ * ./flow-assign.ts), and it is kept in localStorage, so a visitor who comes back gets
+ * the same flow. Until then the browser has no flow: the quiz is the same in both.
+ * Only `a` or `b` is ever stored.
  *
  * `?flow=a` and `?flow=b` force one, for testing, and the forced one is kept: the
- * parameter is gone by the next screen. Never put either in a link sent to people - it
- * would move them out of the group chance put them in.
+ * parameter is gone by the next screen. That it was forced is kept too, because a
+ * tester's flow must not reach HubSpot (`countedFlow`). Never put either in a link sent
+ * to people - it would move them out of the group they were given.
  *
  * THE SWITCH. Flow b exists only when `NEXT_PUBLIC_SIGNUP_AB_TEST` is "on" at build
  * time. Off (or unset) is a kill switch: every visitor is in flow a, whatever their
@@ -43,8 +44,10 @@ export function splitRunning(): boolean {
 }
 
 const KEY = "imageshield.flow.v1";
+/** "1" once `?flow=` has forced this browser's flow. */
+const FORCED_KEY = "imageshield.flow.forced.v1";
 
-const isFlow = (value: unknown): value is Flow => value === "a" || value === "b";
+export const isFlow = (value: unknown): value is Flow => value === "a" || value === "b";
 
 /** What is stored: a flow, nothing, or `unavailable` when localStorage refuses to be read. */
 function readStored(): Flow | null | "unavailable" {
@@ -66,6 +69,17 @@ function store(flow: Flow): boolean {
   }
 }
 
+/** Whether localStorage takes a write at all, tried on a throwaway key. */
+function canStore(): boolean {
+  try {
+    window.localStorage.setItem(`${KEY}.probe`, "1");
+    window.localStorage.removeItem(`${KEY}.probe`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Whether the URL forces a flow. Case and surrounding space are ignored. */
 export function forcedFlow(search: string): Flow | null {
   const value = new URLSearchParams(search).get("flow")?.trim().toLowerCase();
@@ -73,16 +87,13 @@ export function forcedFlow(search: string): Flow | null {
 }
 
 /**
- * This browser's flow. Always `a` with the split off or without localStorage. With it
- * running: the address bar's `?flow=` wins and replaces what is stored, then what is
- * stored, then a fresh 50/50 pick - and `b` only if it could be stored. Server render
- * has no storage and gets `a`, which no screen acts on: every caller runs in an effect,
- * an event handler or a client snapshot.
+ * This browser's flow, or null while it has none: the split is running and the visitor
+ * hasn't finished the quiz. Always `a` with the split off or without a localStorage that
+ * works. With it running, the address bar's `?flow=` wins and replaces what is stored.
  */
-export function currentFlow(
+export function knownFlow(
   search: string = typeof window === "undefined" ? "" : window.location.search,
-  random: () => number = Math.random,
-): Flow {
+): Flow | null {
   if (typeof window === "undefined") return "a";
   /* A demo shows the flow it was started for, and stores nothing of a visitor's own. */
   const demo = demoFlow();
@@ -92,12 +103,49 @@ export function currentFlow(
   if (stored === "unavailable") return "a";
   const forced = forcedFlow(search);
   if (forced !== null) {
-    if (stored === forced) return forced;
-    return store(forced) ? forced : "a";
+    if (stored !== forced && !store(forced)) return "a";
+    markForced();
+    return forced;
   }
   if (stored !== null) return stored;
-  const picked: Flow = random() < 0.5 ? "a" : "b";
-  return store(picked) ? picked : "a";
+  return canStore() ? null : "a";
+}
+
+/**
+ * The flow whose screens to show. A browser that has none yet is shown flow a's, and
+ * nothing is stored for it. Server render has no storage and gets `a`, which no screen
+ * acts on: every caller runs in an effect, an event handler or a client snapshot.
+ */
+export function currentFlow(search?: string): Flow {
+  return knownFlow(search) ?? "a";
+}
+
+/** Keeps the flow this browser was given. `a` if it can't be kept (see above). */
+export function keepFlow(flow: Flow): Flow {
+  return store(flow) ? flow : "a";
+}
+
+function markForced(): void {
+  try {
+    window.localStorage.setItem(FORCED_KEY, "1");
+  } catch {
+    // The flow itself was stored; only the mark is missing.
+  }
+}
+
+/**
+ * The flow to report for this visitor, or null when there is none to report: they have
+ * none yet, or it was forced with `?flow=`. Forced visits are testing, and must stay
+ * out of the test's numbers (contract §0).
+ */
+export function countedFlow(): Flow | null {
+  const flow = knownFlow();
+  if (flow === null) return null;
+  try {
+    return window.localStorage.getItem(FORCED_KEY) === "1" ? null : flow;
+  } catch {
+    return flow;
+  }
 }
 
 /**

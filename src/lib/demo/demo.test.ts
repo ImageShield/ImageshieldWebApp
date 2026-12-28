@@ -104,7 +104,7 @@ describe("in a demo", () => {
     const { submitEmailForm } = await import("../hubspot-form");
     const { startDemo: start } = await import("./demo");
     start("b");
-    expect(await submitEmailForm({ firstName: "Sam", email: "sam@example.com", flow: "b" })).toBe(false);
+    expect(await submitEmailForm({ firstName: "Sam", lastName: "", email: "sam@example.com", flow: "b" })).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

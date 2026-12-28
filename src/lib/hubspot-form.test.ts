@@ -25,10 +25,10 @@ afterEach(() => {
 });
 
 describe("submitEmailForm", () => {
-  it("sends the first name, email and flow to the configured form", async () => {
+  it("sends the name, email and flow to the configured form", async () => {
     writeConsent({ analytics: false, marketing: true });
     const { submitEmailForm } = await load("form-guid-1");
-    expect(await submitEmailForm({ firstName: "Sam", email: "sam@example.com", flow: "b" })).toBe(true);
+    expect(await submitEmailForm({ firstName: "Sam", lastName: "Rivera", email: "sam@example.com", flow: "b" })).toBe(true);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
@@ -37,6 +37,7 @@ describe("submitEmailForm", () => {
     const body = JSON.parse(init.body);
     expect(body.fields).toStrictEqual([
       { objectTypeId: "0-1", name: "firstname", value: "Sam" },
+      { objectTypeId: "0-1", name: "lastname", value: "Rivera" },
       { objectTypeId: "0-1", name: "email", value: "sam@example.com" },
       { objectTypeId: "0-1", name: "imageshield_quiz_flow", value: "b" },
     ]);
@@ -44,17 +45,27 @@ describe("submitEmailForm", () => {
     expect(body.context.pageUri).not.toContain("?");
   });
 
+  it("leaves out a blank last name and a flow there is none to report", async () => {
+    writeConsent({ analytics: false, marketing: true });
+    const { submitEmailForm } = await load("form-guid-1");
+    await submitEmailForm({ firstName: "Sam", lastName: "", email: "sam@example.com", flow: null });
+    const names = JSON.parse(fetchMock.mock.calls[0][1].body).fields.map(
+      (f: { name: string }) => f.name,
+    );
+    expect(names).toStrictEqual(["firstname", "email"]);
+  });
+
   it("sends nothing without marketing consent - the banner promises it", async () => {
     writeConsent({ analytics: true, marketing: false });
     const { submitEmailForm } = await load("form-guid-1");
-    expect(await submitEmailForm({ firstName: "Sam", email: "sam@example.com", flow: "b" })).toBe(false);
+    expect(await submitEmailForm({ firstName: "Sam", lastName: "Rivera", email: "sam@example.com", flow: "b" })).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("sends nothing until the form is set up", async () => {
     writeConsent({ analytics: true, marketing: true });
     const { submitEmailForm } = await load(undefined);
-    expect(await submitEmailForm({ firstName: "Sam", email: "sam@example.com", flow: "b" })).toBe(false);
+    expect(await submitEmailForm({ firstName: "Sam", lastName: "Rivera", email: "sam@example.com", flow: "b" })).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -62,7 +73,7 @@ describe("submitEmailForm", () => {
     writeConsent({ analytics: false, marketing: true });
     fetchMock.mockResolvedValue(new Response("{}", { status: 400 }));
     const { submitEmailForm } = await load("form-guid-1");
-    expect(await submitEmailForm({ firstName: "Sam", email: "sam@example.com", flow: "b" })).toBe(false);
+    expect(await submitEmailForm({ firstName: "Sam", lastName: "Rivera", email: "sam@example.com", flow: "b" })).toBe(false);
   });
 });
 
@@ -71,6 +82,7 @@ describe("noteEmailVerified", () => {
     code: "secret-resume-code",
     expiresAt: "2099-01-01T00:00:00.000Z",
     firstName: "Sam",
+    lastName: "Rivera",
     email: "sam@example.com",
   };
 
@@ -90,11 +102,29 @@ describe("noteEmailVerified", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(fetchMock.mock.calls[0])).not.toContain("secret-resume-code");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).fields).toContainEqual({
+    const { fields } = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(fields).toContainEqual({ objectTypeId: "0-1", name: "lastname", value: "Rivera" });
+    expect(fields).toContainEqual({
       objectTypeId: "0-1",
       name: "imageshield_quiz_flow",
       value: "b",
     });
+  });
+
+  it("sends the contact without the flow when ?flow= forced it", async () => {
+    writeConsent({ analytics: false, marketing: true });
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
+    await load("form-guid-1");
+    const { currentFlow } = await import("./flow");
+    const { noteEmailVerified, readSaved, writeSaved } = await import("./saved-answers");
+    window.localStorage.clear();
+    currentFlow("?flow=b");
+    writeSaved(SAVED);
+
+    noteEmailVerified(readSaved()!);
+    await vi.waitFor(() => expect(readSaved()?.hubspotSent).toBe(true));
+    expect(fetchMock.mock.calls[0][1].body).toContain("sam@example.com");
+    expect(fetchMock.mock.calls[0][1].body).not.toContain("imageshield_quiz_flow");
   });
 
   it("tries again on a later visit when the send failed", async () => {

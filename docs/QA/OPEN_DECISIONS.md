@@ -59,7 +59,7 @@ The contract (§3) asks for the send on the first `ready` and says HubSpot's "Se
 
 ## D-3. HubSpot form ID (received, not yet live)
 
-**2026-12-28:** Shivani sent the form: `c6dff913-8a6a-441b-acc5-4113e7f18c9b`. Its public definition shows it published, with no CAPTCHA, and with the fields `firstname`, `email` (the only required one), `lastname` and a hidden `imageshield_quiz_flow` (`a` or `b`). Flow B now sends `imageshield_quiz_flow` with the first name and email. That answers 1 and 2 below; 3 to 5 are open.
+**2026-12-28:** Shivani sent the form: `c6dff913-8a6a-441b-acc5-4113e7f18c9b`. Its public definition shows it published, with no CAPTCHA, and with the fields `firstname`, `email` (the only required one), `lastname` and a hidden `imageshield_quiz_flow` (`a` or `b`). Flow B now sends `imageshield_quiz_flow` with the first name, last name and email, leaving the flow out when `?flow=` forced it. That answers 1 and 2 below; 3 to 5 are open.
 
 Until `NEXT_PUBLIC_HUBSPOT_EMAIL_FORM_ID` is set in a build, that build sends nothing to HubSpot from flow B. The portal is `20495177` (in `src/lib/hubspot-form.ts`).
 
