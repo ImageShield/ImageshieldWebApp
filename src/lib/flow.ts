@@ -134,17 +134,18 @@ function markForced(): void {
 }
 
 /**
- * The flow to report for this visitor, or null when there is none to report: they have
- * none yet, or it was forced with `?flow=`. Forced visits are testing, and must stay
- * out of the test's numbers (contract §0).
+ * The flow to report to our API and HubSpot: the one this browser was given and keeps.
+ * Null for a visitor outside the test - none given yet, the split off, a demo, nothing
+ * can be stored - and for a flow forced with `?flow=`, which is testing (contract §0).
  */
 export function countedFlow(): Flow | null {
+  if (typeof window === "undefined" || inDemo() || !splitRunning()) return null;
   const flow = knownFlow();
-  if (flow === null) return null;
   try {
-    return window.localStorage.getItem(FORCED_KEY) === "1" ? null : flow;
+    if (flow === null || window.localStorage.getItem(FORCED_KEY) === "1") return null;
+    return window.localStorage.getItem(KEY) === flow ? flow : null;
   } catch {
-    return flow;
+    return null;
   }
 }
 

@@ -182,6 +182,7 @@ describe("QuizFlow finishing the quiz", () => {
 describe("QuizFlow finishing with no flow yet (contract §0)", () => {
   beforeEach(() => {
     window.localStorage.removeItem("imageshield.flow.v1");
+    window.localStorage.removeItem("imageshield.visit.v1");
     window.sessionStorage.removeItem("imageshield.analytics.v1");
     vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     vi.stubEnv("NEXT_PUBLIC_IMAGESHIELD_API_URL", "https://api.test");
@@ -198,9 +199,10 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
   /** The API's answer, held until the test lets it go. */
   function holdFlow() {
     let release!: (flow: "a" | "b") => Promise<void>;
-    fetchMock.mockImplementation(
-      () =>
-        new Promise((done) => {
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith("/v1/quiz/visits")
+        ? Promise.resolve(new Response('{"visit_code":"v-1"}', { status: 201 }))
+        : new Promise((done) => {
           release = (flow) =>
             act(async () => {
               done(new Response(JSON.stringify({ flow })));
@@ -210,6 +212,8 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
     );
     return (flow: "a" | "b") => release(flow);
   }
+  const callsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path));
+  const flowCalls = () => callsTo("/v1/quiz/flow");
   const completes = () =>
     ((window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer ?? [])
       .filter((e) => e.event === "quiz_complete")
@@ -226,6 +230,10 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
     await release(flow);
     expect(destinations()).toStrictEqual([path]);
     expect(completes()).toStrictEqual([flow]);
+    /* The visit is opened then too, with the answers and that flow (contract §0). */
+    expect(callsTo("/v1/quiz/visits").map(([, init]) => JSON.parse(init.body))).toStrictEqual([
+      { quiz_version: "test-v1", answers: { age: "18-24", gender: "Female" }, flow },
+    ]);
   });
 
   it("ignores further taps while it waits", async () => {
@@ -234,7 +242,7 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Male" }));
     fireEvent.click(screen.getByRole("button", { name: "Female" }));
     await release("b");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(flowCalls()).toHaveLength(1);
     expect(destinations()).toStrictEqual(["/email"]);
   });
 
@@ -244,7 +252,7 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
     finishWithAge("18-24", false);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await release("b");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(flowCalls()).toHaveLength(1);
     expect(destinations()).toStrictEqual(["/email"]);
   });
 

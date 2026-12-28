@@ -455,3 +455,33 @@ describe("DetailsForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe("recording the visit's details (contract §0)", () => {
+  afterEach(() => {
+    window.localStorage.removeItem("imageshield.visit.v1");
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("sends the email and phone, and moves on without waiting for the answer", async () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGESHIELD_API_URL", "https://api.test");
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.setItem(
+      "imageshield.visit.v1",
+      JSON.stringify({ code: "v-1", openedAt: Date.now() }),
+    );
+    render(<DetailsForm />);
+    fillDetails();
+    agreeAll();
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.test/v1/quiz/visits/details");
+    expect(JSON.parse(String(init.body))).toStrictEqual({
+      visit_code: "v-1",
+      email: "ada@example.com",
+      phone_e164: "+15551230000",
+    });
+  });
+});

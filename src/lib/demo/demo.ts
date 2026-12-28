@@ -42,6 +42,7 @@ const LOCAL_KEYS = [
   "imageshield.saved-answers.v1",
   "imageshield.flow.v1",
   "imageshield.flow.forced.v1",
+  "imageshield.visit.v1",
 ];
 const SESSION_KEYS = [
   "imageshield.funnel.v1",

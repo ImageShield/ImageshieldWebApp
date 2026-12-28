@@ -126,7 +126,17 @@ const printContinueToken = (code) => {
 };
 
 /* The save takes these and nothing else: an unknown field is a 400 (contract §1). */
-const SAVE_FIELDS = new Set(["quiz_version", "answers", "email", "first_name", "last_name"]);
+const SAVE_FIELDS = new Set([
+  "quiz_version",
+  "answers",
+  "email",
+  "first_name",
+  "last_name",
+  "flow",
+  "visit_code",
+]);
+/** Open visits by visit code (contract §0). Steps are printed, not kept. */
+const visits = new Set();
 
 /** The `quiz_version` and `answers` checks `POST /v1/quiz/responses` makes. Null when fine. */
 const answersProblem = (body) => {
@@ -476,6 +486,22 @@ const ROUTES = {
     return send(res, 200, { flow });
   },
 
+  "POST /v1/quiz/visits": (req, res, body) => {
+    const problem = answersProblem(body);
+    if (problem !== null) return fail(res, 400, problem[0], problem[1]);
+    const code = randomBytes(32).toString("base64url");
+    visits.add(code);
+    console.log(`      ↳ visit opened, flow ${body.flow ?? "not counted"}`);
+    return send(res, 201, { visit_code: code });
+  },
+
+  "POST /v1/quiz/visits/details": (req, res, body) => {
+    if (!visits.has(body.visit_code)) {
+      return fail(res, 404, "QUIZ_VISIT_NOT_FOUND", "no open visit for this code");
+    }
+    return send(res, 204);
+  },
+
   "POST /v1/quiz/saved-answers": (req, res, body) => {
     const unknown = Object.keys(body ?? {}).filter((key) => !SAVE_FIELDS.has(key));
     if (unknown.length > 0) {
@@ -651,6 +677,8 @@ const ANONYMOUS = new Set([
   "POST /v1/auth/refresh",
   "GET /v1/quiz",
   "POST /v1/quiz/flow",
+  "POST /v1/quiz/visits",
+  "POST /v1/quiz/visits/details",
   "POST /v1/quiz/saved-answers",
   "GET /v1/quiz/saved-answers/verify",
   "POST /v1/quiz/saved-answers/resend",

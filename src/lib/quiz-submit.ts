@@ -8,6 +8,7 @@ import { declaresMinor, validateAnswers } from "./quiz";
 import type { ScoreEnvelope } from "./score";
 import type { RestartReason } from "./restart-notice";
 import { claimSaved, dropSaved, readSaved, setEmailNotice } from "./saved-answers";
+import { forgetVisit, withVisit } from "./visit";
 
 /**
  * Posting the answers, shared by the two screens that do it.
@@ -98,10 +99,13 @@ export async function submitAnswers(): Promise<SubmitOutcome> {
 
   // Submit answers directly to the backend
   try {
-    const envelope = await callAsUser<ScoreEnvelope>("POST", "/v1/quiz/responses", {
-      body: { quiz_version: live.quiz_version, answers: parsed.answers },
-    });
+    const envelope = await withVisit((visit) =>
+      callAsUser<ScoreEnvelope>("POST", "/v1/quiz/responses", {
+        body: { quiz_version: live.quiz_version, answers: parsed.answers, ...visit },
+      }),
+    );
     cachedEnvelope = envelope;
+    forgetVisit();
     markAnswersScored();
   } catch (error) {
     if (error instanceof ApiFailure) {
@@ -181,11 +185,13 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
     cachedEnvelope = result.envelope;
     setEmailNotice(result.emailResult);
     finishSaved();
+    forgetVisit();
     markAnswersScored();
     return { ok: true };
   }
   if (result.reason === "done") {
     finishSaved();
+    forgetVisit();
     markAnswersScored();
     return { ok: true };
   }
@@ -200,6 +206,7 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
 /** Declines the replace: the account keeps the answers it had. */
 export function keepEarlierAnswers(): void {
   finishSaved();
+  forgetVisit();
   /* The answers in this tab were turned down: they must never be posted after this,
      least of all by Back from /score landing on /calculating (QA F-03). */
   markAnswersScored();

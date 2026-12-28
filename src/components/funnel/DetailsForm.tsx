@@ -8,6 +8,7 @@ import { leaveForNotEligible } from "@/lib/not-eligible";
 import { readFunnel, writeFunnel } from "@/lib/funnel-state";
 import { declaresMinor, quizIncomplete } from "@/lib/quiz";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
+import { noteVisitDetails } from "@/lib/visit";
 import { validateContact } from "@/lib/contact";
 import { startOtp } from "@/lib/browser-auth";
 import { trackStep } from "@/lib/analytics";
@@ -130,6 +131,9 @@ export function DetailsForm() {
         return;
       }
       const { contact } = parsed;
+
+      /* Not waited for: recording the step must never hold up the code. */
+      void noteVisitDetails({ email: contact.email, phone: contact.phone });
 
       const result = await startOtp(contact);
       if (!result.ok) {

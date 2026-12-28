@@ -45,6 +45,12 @@ describe("knownFlow", () => {
 });
 
 describe("countedFlow", () => {
+  it("is null outside the test: the split off", () => {
+    keepFlow("b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "");
+    expect(countedFlow()).toBeNull();
+  });
+
   it("is the flow a visitor was given, and null before there is one", () => {
     expect(countedFlow()).toBeNull();
     keepFlow("b");

@@ -31,6 +31,7 @@ import { submitEmailForm } from "./hubspot-form";
 import type { QuizAnswers } from "./quiz";
 import type { RestartReason } from "./restart-notice";
 import type { ScoreEnvelope } from "./score";
+import { withVisit } from "./visit";
 
 const KEY = "imageshield.saved-answers.v1";
 
@@ -229,17 +230,20 @@ type SaveResponse = { resume_code: string; expires_at: string };
 export async function saveAnswers(input: SaveInput): Promise<SaveResult> {
   let response: SaveResponse;
   try {
-    response = await call<SaveResponse>("POST", "/v1/quiz/saved-answers", {
-      body: {
-        quiz_version: input.quizVersion,
-        answers: input.answers,
-        email: input.email,
-        /* Blank counts as none on the API, so they go only when typed. Nothing else
-           goes: the API refuses an unknown field with a 400 (contract §1). */
-        ...(input.firstName ? { first_name: input.firstName } : {}),
-        ...(input.lastName ? { last_name: input.lastName } : {}),
-      },
-    });
+    response = await withVisit((visit) =>
+      call<SaveResponse>("POST", "/v1/quiz/saved-answers", {
+        body: {
+          quiz_version: input.quizVersion,
+          answers: input.answers,
+          email: input.email,
+          /* Blank counts as none on the API, so they go only when typed. Nothing else
+             goes: the API refuses an unknown field with a 400 (contract §1). */
+          ...(input.firstName ? { first_name: input.firstName } : {}),
+          ...(input.lastName ? { last_name: input.lastName } : {}),
+          ...visit,
+        },
+      }),
+    );
   } catch (error) {
     if (error instanceof ApiFailure) {
       if (error.code === "QUIZ_VERSION_INACTIVE") {

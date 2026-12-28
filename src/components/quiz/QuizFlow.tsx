@@ -16,9 +16,10 @@ import {
   useFunnel,
 } from "@/lib/funnel-state";
 import { leaveForNotEligible, markUnder18 } from "@/lib/not-eligible";
-import { askedQuestions, declaresMinor, type QuizDefinition } from "@/lib/quiz";
+import { askedQuestions, declaresMinor, type QuizDefinition, validateAnswers } from "@/lib/quiz";
 import { consumeRestartNotice } from "@/lib/restart-notice";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
+import { openVisit } from "@/lib/visit";
 import { QuizProgress } from "./QuizProgress";
 import { QuizSkeleton } from "./QuizSkeleton";
 
@@ -211,6 +212,9 @@ export function QuizFlow() {
     /* After the flow is known, so the event carries it: every rate in the sign-up test
        is per `quiz_complete`. */
     trackComplete(definition);
+    /* The same event on our own record, whatever the cookie choice. Not waited for. */
+    const finished = validateAnswers(definition, readFunnel().answers);
+    if (finished.ok) openVisit(definition.quiz_version, finished.answers);
     /* Flow b asks for a name and email next, and the phone only after the score -
        see `lib/flow.ts`. The signed-in shortcut above holds for both flows: that
        visitor has proved their number already. */
