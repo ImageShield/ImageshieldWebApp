@@ -36,7 +36,7 @@ export const DEMO_DB_KEY = "imageshield.demo.db.v1";
 export const DEMO_EVENT = "imageshield:demo";
 
 /** What a demo run leaves behind, and what a real run left before it. */
-const LOCAL_KEYS = [KEY, DEMO_DB_KEY, "imageshield.saved-answers.v1", "imageshield.flow.v1"];
+const LOCAL_KEYS = [KEY, DEMO_DB_KEY, "imageshield.saved-answers.v1", "imageshield.flow.v1", "imageshield.flow-link.v1"];
 const SESSION_KEYS = [
   "imageshield.funnel.v1",
   "imageshield.session.v1",

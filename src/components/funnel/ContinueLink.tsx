@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TOKEN_GLOBAL } from "@/lib/continue-token";
-import { joinFlowB, splitRunning } from "@/lib/flow";
+import { flowBAvailable, joinFlowB } from "@/lib/flow";
 import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
 import { writeFunnel } from "@/lib/funnel-state";
 import { noteRestart } from "@/lib/restart-notice";
@@ -60,9 +60,9 @@ function takeToken(): string | null {
 async function open(token: string | null): Promise<Outcome> {
   /* No or a mangled token is the 404 (contract §7). Nothing to send. */
   if (token === null || token.trim() === "") return { kind: "expired" };
-  /* The kill switch holds: with the split off there is no flow b to continue in, and a
+  /* The kill switch holds: with the switch off there is no flow b to continue in, and a
      one-time token is not spent on a page that can't use it. */
-  if (!splitRunning()) return { kind: "expired" };
+  if (!flowBAvailable()) return { kind: "expired" };
   /* Asked before the token is spent, without storing anything: a browser that can't
      keep the code would only waste the link. */
   if (!canKeepSaved()) return { kind: "blocked", held: null };

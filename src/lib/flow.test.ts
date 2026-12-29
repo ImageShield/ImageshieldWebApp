@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentFlow, forcedFlow } from "./flow";
+import { currentFlow, forcedFlow, joinFlowB } from "./flow";
 
 const KEY = "imageshield.flow.v1";
 
@@ -73,6 +73,42 @@ describe("with the split switched off", () => {
     window.localStorage.setItem(KEY, "b");
     currentFlow("?flow=a", () => 0.1);
     expect(window.localStorage.getItem(KEY)).toBe("b");
+  });
+});
+
+describe("with flow b by link only", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "link");
+  });
+
+  it("puts a visitor without the link in flow a, whatever the draw, and stores nothing", () => {
+    expect(currentFlow("", () => 0.99)).toBe("a");
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("keeps ?flow=b for the next screens, until ?flow=a", () => {
+    expect(currentFlow("?flow=b")).toBe("b");
+    expect(currentFlow("")).toBe("b");
+    expect(currentFlow("?flow=a")).toBe("a");
+    expect(currentFlow("")).toBe("a");
+  });
+
+  it("lets the continue link join flow b", () => {
+    expect(joinFlowB()).toBe(true);
+    expect(currentFlow("")).toBe("b");
+  });
+
+  it("puts a browser the split gave b in flow a, and leaves that assignment alone", () => {
+    window.localStorage.setItem(KEY, "b");
+    expect(currentFlow("")).toBe("a");
+    expect(window.localStorage.getItem(KEY)).toBe("b");
+  });
+
+  it("does not carry a link visitor into flow b once the switch is off", () => {
+    currentFlow("?flow=b");
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "");
+    expect(currentFlow("")).toBe("a");
+    expect(joinFlowB()).toBe(false);
   });
 });
 
