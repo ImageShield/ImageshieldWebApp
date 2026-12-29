@@ -8,7 +8,7 @@ import { readFunnel, writeFunnel } from "@/lib/funnel-state";
 import {
   checkSaved,
   dropSaved,
-  mailProviderFor,
+  inboxUrlFor,
   noteEmailVerified,
   readSaved,
   resendLink,
@@ -248,7 +248,7 @@ function CheckEmailScreen() {
   }
 
   const email = saved?.email ?? "";
-  const provider = email ? mailProviderFor(email) : null;
+  const inboxUrl = email ? inboxUrlFor(email) : null;
 
   return (
     <div className="mt-7">
@@ -280,14 +280,14 @@ function CheckEmailScreen() {
       </div>
 
       <div className="mt-5">
-        {provider ? (
+        {inboxUrl ? (
           <a
-            href={provider.href}
+            href={inboxUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
           >
-            {provider.label}
+            Open inbox
           </a>
         ) : (
           <p className="text-[14px] leading-[21px] text-black/45">

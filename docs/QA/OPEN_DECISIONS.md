@@ -149,7 +149,7 @@ A continue on a second device fires `email_verified` and `score_preview_shown` a
 
 ## D-15. Inbox button for addresses on custom domains
 
-**Today:** Gmail, Outlook, Yahoo Mail and iCloud Mail buttons, picked by the part after `@`, as contract §2 specifies. Other addresses get numbered steps and no button. No web link opens "whatever mail this person uses": `mailto:` opens a new message instead.
+**Today:** one "Open inbox" button for every provider (since 2026-12-29; it used to name the provider). It opens Gmail, Outlook, Yahoo Mail or iCloud Mail, picked by the part after `@`, as contract §2 specifies. Other addresses get numbered steps and no button. No web link opens "whatever mail this person uses": `mailto:` opens a new message instead.
 
 **Options:**
 1. Keep this.

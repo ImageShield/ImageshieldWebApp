@@ -508,33 +508,22 @@ export function consumeEmailNotice(): string | null {
     : null;
 }
 
-/* ── The "open your mail" button ─────────────────────────────────────────── */
+/* ── The "Open inbox" button ─────────────────────────────────────────────── */
 
-export type MailProvider = { label: string; href: string };
-
-const PROVIDERS: ReadonlyArray<{ domains: readonly string[]; provider: MailProvider }> = [
-  {
-    domains: ["gmail.com", "googlemail.com"],
-    provider: { label: "Open Gmail", href: "https://mail.google.com/" },
-  },
+const INBOXES: ReadonlyArray<{ domains: readonly string[]; href: string }> = [
+  { domains: ["gmail.com", "googlemail.com"], href: "https://mail.google.com/" },
   {
     domains: ["outlook.com", "hotmail.com", "live.com", "msn.com"],
-    provider: { label: "Open Outlook", href: "https://outlook.live.com/mail/" },
+    href: "https://outlook.live.com/mail/",
   },
-  {
-    domains: ["yahoo.com"],
-    provider: { label: "Open Yahoo Mail", href: "https://mail.yahoo.com/" },
-  },
-  {
-    domains: ["icloud.com", "me.com", "mac.com"],
-    provider: { label: "Open iCloud Mail", href: "https://www.icloud.com/mail" },
-  },
+  { domains: ["yahoo.com"], href: "https://mail.yahoo.com/" },
+  { domains: ["icloud.com", "me.com", "mac.com"], href: "https://www.icloud.com/mail" },
 ];
 
-/** The webmail button for this address, picked by the part after `@`, or null. */
-export function mailProviderFor(email: string): MailProvider | null {
+/** Where "Open inbox" goes for this address, picked by the part after `@`, or null. */
+export function inboxUrlFor(email: string): string | null {
   const at = email.lastIndexOf("@");
   if (at < 0) return null;
   const domain = email.slice(at + 1).trim().toLowerCase();
-  return PROVIDERS.find((p) => p.domains.includes(domain))?.provider ?? null;
+  return INBOXES.find((inbox) => inbox.domains.includes(domain))?.href ?? null;
 }
