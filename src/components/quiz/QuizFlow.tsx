@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "@/components/landing/icons";
 import { trackAnswer, trackComplete, trackStart } from "@/lib/analytics";
 import { hasSession } from "@/lib/browser-session";
-import { currentFlow } from "@/lib/flow";
+import { type Flow, knownFlow } from "@/lib/flow";
+import { assignFlow } from "@/lib/flow-assign";
 import { FLOW_B_PATHS, nextPath, STEP_PATHS } from "@/lib/funnel";
 import {
   readFunnel,
@@ -15,9 +16,10 @@ import {
   useFunnel,
 } from "@/lib/funnel-state";
 import { leaveForNotEligible, markUnder18 } from "@/lib/not-eligible";
-import { askedQuestions, declaresMinor, type QuizDefinition } from "@/lib/quiz";
+import { askedQuestions, declaresMinor, type QuizDefinition, validateAnswers } from "@/lib/quiz";
 import { consumeRestartNotice } from "@/lib/restart-notice";
 import { useQuizDefinition } from "@/lib/use-quiz-definition";
+import { openVisit } from "@/lib/visit";
 import { QuizProgress } from "./QuizProgress";
 import { QuizSkeleton } from "./QuizSkeleton";
 
@@ -72,6 +74,19 @@ export function QuizFlow() {
       live = false;
     };
   }, []);
+
+  /* The address of the last question while the API picks this visitor's flow, else null.
+     Taps are ignored there meanwhile; Back still works, and calls the move off. */
+  const waitingAt = useRef<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const picking = () => waitingAt.current === window.location.href;
 
   if (status === "loading") {
     /* Deliberately not a spinner, and for the same reason it is not blank: this
@@ -140,6 +155,7 @@ export function QuizFlow() {
   const go = (to: number) => router.push(`${STEP_PATHS["quiz-questions"]}?q=${to}`);
 
   function back() {
+    setWaiting(false);
     if (step > 1) go(step - 1);
     else router.push(STEP_PATHS.quiz);
   }
@@ -158,8 +174,6 @@ export function QuizFlow() {
    * they proved a minute ago. They go straight to the write.
    */
   function finish() {
-    /* An under-18 finisher is dropped inside `track`, along with their answers. */
-    trackComplete(definition);
     /* Adults only, and checked BEFORE the signed-in shortcut below - that ordering is
        the point. Someone who has already verified (and been given an adult placeholder
        birth date) still holds a session, so they can retake the quiz, change their
@@ -170,21 +184,50 @@ export function QuizFlow() {
        Read from the store rather than `answers`: `pick` calls this straight after
        writing the last answer, and the render-time copy doesn't have it yet. */
     if (declaresMinor(readFunnel().answers)) {
+      /* Dropped inside `track`, along with their answers. */
+      trackComplete(definition);
       leaveForNotEligible("push");
       return;
     }
+    const known = knownFlow();
+    if (known !== null) onwardsIn(known);
+    else void askThenOnwards();
+  }
+
+  /** The first finish in this browser: the API picks the flow, within 3 seconds. */
+  async function askThenOnwards() {
+    const at = window.location.href;
+    if (waitingAt.current === at) return;
+    waitingAt.current = at;
+    setWaiting(true);
+    const flow = await assignFlow();
+    waitingAt.current = null;
+    if (!mounted.current) return;
+    setWaiting(false);
+    /* They went back a question meanwhile. The flow is kept for when they finish. */
+    if (window.location.href === at) onwardsIn(flow);
+  }
+
+  function onwardsIn(flow: Flow) {
+    /* After the flow is known, so the event carries it: every rate in the sign-up test
+       is per `quiz_complete`. */
+    trackComplete(definition);
+    /* The same event on our own record, whatever the cookie choice. Not waited for. */
+    const finished = validateAnswers(definition, readFunnel().answers);
+    if (finished.ok) openVisit(definition.quiz_version, finished.answers);
     /* Flow b asks for a name and email next, and the phone only after the score -
        see `lib/flow.ts`. The signed-in shortcut above holds for both flows: that
        visitor has proved their number already. */
     const onwards = hasSession()
       ? STEP_PATHS.calculating
-      : currentFlow() === "b"
+      : flow === "b"
         ? FLOW_B_PATHS.email
         : (nextPath("quiz-questions") ?? STEP_PATHS.landing);
     router.push(onwards);
   }
 
   function pick(option: string) {
+    if (picking()) return;
     if (question.multi) {
       toggleAnswer(question.key, option, question.options);
       return;
@@ -252,7 +295,10 @@ export function QuizFlow() {
           </p>
         ) : null}
 
-        <div className="mt-[30px] flex flex-col gap-3">
+        <div
+          aria-busy={waiting}
+          className="mt-[30px] flex flex-col gap-3 transition-opacity delay-200 aria-busy:opacity-60"
+        >
           {question.options.map((option) => {
             const on = chosen.has(option);
             return (
@@ -309,13 +355,15 @@ export function QuizFlow() {
           <button
             type="button"
             disabled={!chosen.size}
+            aria-busy={waiting}
             onClick={() => {
+              if (picking()) return;
               /* A multi-select is answered when it's left, not on each toggle. */
               trackAnswer(definition, question.key);
               if (step < asked.length) go(step + 1);
               else finish();
             }}
-            className="mt-8 mx-auto flex h-14 w-full max-w-[512px] items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta disabled:opacity-40"
+            className="mt-8 mx-auto flex h-14 w-full max-w-[512px] items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta disabled:opacity-40 aria-busy:opacity-60"
           >
             Continue
           </button>

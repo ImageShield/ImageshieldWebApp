@@ -160,6 +160,7 @@ function EmailFormScreen() {
         code: result.code,
         expiresAt: result.expiresAt,
         firstName: details.firstName,
+        lastName: details.lastName,
         email: details.email,
       });
       if (!kept) {

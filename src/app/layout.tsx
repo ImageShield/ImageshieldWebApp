@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AttributionCapture } from "@/components/AttributionCapture";
 import { ConsentManager } from "@/components/consent/ConsentManager";
-import { DemoBanner } from "@/components/demo/DemoBanner";
 import { FaviconTheme } from "@/components/FaviconTheme";
 import { FlowCapture } from "@/components/FlowCapture";
 import "./globals.css";
@@ -37,8 +36,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             navigation, so the choice and the scripts it allowed load once. */}
         <AttributionCapture />
         <FlowCapture />
-        {/* Nothing at all unless this browser opened /demo. */}
-        <DemoBanner />
         <ConsentManager>{children}</ConsentManager>
         <FaviconTheme />
       </body>

@@ -6,7 +6,7 @@ import {
   consumeEmailNotice,
   continueSaved,
   fetchPreview,
-  mailProviderFor,
+  inboxUrlFor,
   rateLimitMessage,
   readSaved,
   resendLink,
@@ -284,22 +284,22 @@ describe("the email notice", () => {
   });
 });
 
-describe("mailProviderFor", () => {
+describe("inboxUrlFor", () => {
   it.each([
-    ["a@gmail.com", "Open Gmail", "https://mail.google.com/"],
-    ["a@GoogleMail.com", "Open Gmail", "https://mail.google.com/"],
-    ["a@hotmail.com", "Open Outlook", "https://outlook.live.com/mail/"],
-    ["a@msn.com", "Open Outlook", "https://outlook.live.com/mail/"],
-    ["a@yahoo.com", "Open Yahoo Mail", "https://mail.yahoo.com/"],
-    ["a@me.com", "Open iCloud Mail", "https://www.icloud.com/mail"],
-  ])("%s → %s", (email, label, href) => {
-    expect(mailProviderFor(email)).toStrictEqual({ label, href });
+    ["a@gmail.com", "https://mail.google.com/"],
+    ["a@GoogleMail.com", "https://mail.google.com/"],
+    ["a@hotmail.com", "https://outlook.live.com/mail/"],
+    ["a@msn.com", "https://outlook.live.com/mail/"],
+    ["a@yahoo.com", "https://mail.yahoo.com/"],
+    ["a@me.com", "https://www.icloud.com/mail"],
+  ])("%s → %s", (email, href) => {
+    expect(inboxUrlFor(email)).toBe(href);
   });
 
   it("has no button for anything else", () => {
-    expect(mailProviderFor("a@example.com")).toBeNull();
-    expect(mailProviderFor("a@yahoo.co.uk")).toBeNull();
-    expect(mailProviderFor("not-an-email")).toBeNull();
+    expect(inboxUrlFor("a@example.com")).toBeNull();
+    expect(inboxUrlFor("a@yahoo.co.uk")).toBeNull();
+    expect(inboxUrlFor("not-an-email")).toBeNull();
   });
 });
 

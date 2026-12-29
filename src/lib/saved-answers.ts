@@ -19,18 +19,19 @@
  * link or a URL. Nothing in this module logs.
  *
  * Kept beside it, and cleared with it: the first name (written to the profile after the
- * code), the email (for the "we've sent a link to" screen and the HubSpot form send,
+ * code), the last name (for the HubSpot form send), the email (for the "we've sent a link to" screen and the HubSpot form send,
  * both of which can happen in a later visit than the one that saved), and whether this
  * browser has already sent HubSpot the form.
  */
 
 import { trackStep } from "./analytics";
 import { ApiFailure, call, callAsUser } from "./api-client";
-import { currentFlow } from "./flow";
+import { countedFlow, currentFlow } from "./flow";
 import { submitEmailForm } from "./hubspot-form";
 import type { QuizAnswers } from "./quiz";
 import type { RestartReason } from "./restart-notice";
 import type { ScoreEnvelope } from "./score";
+import { withVisit } from "./visit";
 
 const KEY = "imageshield.saved-answers.v1";
 
@@ -39,6 +40,8 @@ export type SavedAnswers = {
   /** ISO instant, 30 days after the save. Past it the code is dead. */
   expiresAt: string;
   firstName: string;
+  /** For the HubSpot send. Missing on codes kept before 2026-12-28. */
+  lastName?: string;
   email: string;
   /** Set once this browser has sent HubSpot the name and email (first `ready`). */
   hubspotSent?: boolean;
@@ -171,7 +174,12 @@ export function noteEmailVerified(saved: SavedAnswers): void {
   /* A code from marketing's continue link (contract §7) comes without the name and
      email: HubSpot already has this contact, and there is nothing to send it. */
   if (saved.hubspotSent || hubspotInFlight !== null || saved.email === "") return;
-  hubspotInFlight = submitEmailForm({ firstName: saved.firstName, email: saved.email })
+  hubspotInFlight = submitEmailForm({
+    firstName: saved.firstName,
+    lastName: saved.lastName ?? "",
+    email: saved.email,
+    flow: countedFlow(),
+  })
     .then((sent) => {
       if (sent) markOnCode(code, { hubspotSent: true });
     })
@@ -222,17 +230,20 @@ type SaveResponse = { resume_code: string; expires_at: string };
 export async function saveAnswers(input: SaveInput): Promise<SaveResult> {
   let response: SaveResponse;
   try {
-    response = await call<SaveResponse>("POST", "/v1/quiz/saved-answers", {
-      body: {
-        quiz_version: input.quizVersion,
-        answers: input.answers,
-        email: input.email,
-        /* Blank counts as none on the API, so they go only when typed. Nothing else
-           goes: the API refuses an unknown field with a 400 (contract §1). */
-        ...(input.firstName ? { first_name: input.firstName } : {}),
-        ...(input.lastName ? { last_name: input.lastName } : {}),
-      },
-    });
+    response = await withVisit((visit) =>
+      call<SaveResponse>("POST", "/v1/quiz/saved-answers", {
+        body: {
+          quiz_version: input.quizVersion,
+          answers: input.answers,
+          email: input.email,
+          /* Blank counts as none on the API, so they go only when typed. Nothing else
+             goes: the API refuses an unknown field with a 400 (contract §1). */
+          ...(input.firstName ? { first_name: input.firstName } : {}),
+          ...(input.lastName ? { last_name: input.lastName } : {}),
+          ...visit,
+        },
+      }),
+    );
   } catch (error) {
     if (error instanceof ApiFailure) {
       if (error.code === "QUIZ_VERSION_INACTIVE") {
@@ -497,33 +508,22 @@ export function consumeEmailNotice(): string | null {
     : null;
 }
 
-/* ── The "open your mail" button ─────────────────────────────────────────── */
+/* ── The "Open inbox" button ─────────────────────────────────────────────── */
 
-export type MailProvider = { label: string; href: string };
-
-const PROVIDERS: ReadonlyArray<{ domains: readonly string[]; provider: MailProvider }> = [
-  {
-    domains: ["gmail.com", "googlemail.com"],
-    provider: { label: "Open Gmail", href: "https://mail.google.com/" },
-  },
+const INBOXES: ReadonlyArray<{ domains: readonly string[]; href: string }> = [
+  { domains: ["gmail.com", "googlemail.com"], href: "https://mail.google.com/" },
   {
     domains: ["outlook.com", "hotmail.com", "live.com", "msn.com"],
-    provider: { label: "Open Outlook", href: "https://outlook.live.com/mail/" },
+    href: "https://outlook.live.com/mail/",
   },
-  {
-    domains: ["yahoo.com"],
-    provider: { label: "Open Yahoo Mail", href: "https://mail.yahoo.com/" },
-  },
-  {
-    domains: ["icloud.com", "me.com", "mac.com"],
-    provider: { label: "Open iCloud Mail", href: "https://www.icloud.com/mail" },
-  },
+  { domains: ["yahoo.com"], href: "https://mail.yahoo.com/" },
+  { domains: ["icloud.com", "me.com", "mac.com"], href: "https://www.icloud.com/mail" },
 ];
 
-/** The webmail button for this address, picked by the part after `@`, or null. */
-export function mailProviderFor(email: string): MailProvider | null {
+/** Where "Open inbox" goes for this address, picked by the part after `@`, or null. */
+export function inboxUrlFor(email: string): string | null {
   const at = email.lastIndexOf("@");
   if (at < 0) return null;
   const domain = email.slice(at + 1).trim().toLowerCase();
-  return PROVIDERS.find((p) => p.domains.includes(domain))?.provider ?? null;
+  return INBOXES.find((inbox) => inbox.domains.includes(domain))?.href ?? null;
 }

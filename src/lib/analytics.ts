@@ -4,8 +4,7 @@ import { ANSWER_ANALYTICS_APPROVED } from "./analytics-approval";
 import { type MappedQuestion, QUIZ_ANALYTICS_MAP } from "./analytics-quiz-map";
 import { freezeAttribution, getAttribution } from "./attribution";
 import { readConsent } from "./consent";
-import { inDemo } from "./demo/demo";
-import { currentFlow } from "./flow";
+import { knownFlow } from "./flow";
 import { readFunnel } from "./funnel-state";
 import { saidUnder18 } from "./not-eligible";
 import {
@@ -38,8 +37,9 @@ import {
  *   score_preview_shown  b: the score on screen before the phone number
  *   code_verified        a and b: the six-digit code accepted
  *
- * Every event carries `flow` ("a" or "b"), so each step can be split by flow. The
- * quiz itself is the same in both: `quiz_complete` is "quiz finished" for both.
+ * Every event from `quiz_complete` on carries `flow` ("a" or "b"), so each step can be
+ * split by flow. A new visitor is given one only as the quiz ends, so `quiz_start` and
+ * `quiz_answer` carry none for them. `quiz_complete` is "quiz finished" for both.
  *
  * `score_shown` is the Lead conversion: it fires once the score has loaded and is on
  * screen, not when the URL changes to /score - a pending or failed score, or a redirect
@@ -173,7 +173,8 @@ function answerAllowed(version: string, id: string, answer: string): boolean {
  */
 function payloadOf(e: AnalyticsEvent): Payload | null {
   if (!EVENT_NAMES.has(e.event)) return null;
-  const flow = currentFlow();
+  /* Undefined, like any cleared field, until the visitor has a flow. */
+  const flow = knownFlow() ?? undefined;
   if (e.event === "score_shown" || STEP_EVENTS.has(e.event)) {
     return { event: e.event, ...CLEARED, flow, ...getAttribution() };
   }
@@ -260,8 +261,6 @@ function markSent(sent: Set<string>, key: string): void {
  */
 export function track(e: AnalyticsEvent): boolean {
   if (typeof window === "undefined") return false;
-  /* A demo is sample data shown to colleagues: none of it is a visitor to count. */
-  if (inDemo()) return false;
   if (readConsent()?.analytics !== true) return false;
   const dataLayer = (window as Window & { dataLayer?: unknown[] }).dataLayer;
   if (!Array.isArray(dataLayer)) return false;

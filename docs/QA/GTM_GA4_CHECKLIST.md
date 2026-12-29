@@ -10,7 +10,7 @@ Configure the container **before** the switch goes on anywhere real visitors can
 
 ## What the site sends
 
-Every funnel event now carries `flow` (`"a"` or `"b"`). That covers `quiz_start`, `quiz_answer`, `quiz_complete`, `score_shown` and the four new step events. The site clears `flow` after each push, like the other fields.
+Every funnel event from `quiz_complete` on carries `flow` (`"a"` or `"b"`). That covers `quiz_complete`, `score_shown` and the four new step events. A new visitor gets a flow only as the quiz ends, so their `quiz_start` and `quiz_answer` carry none (a forced `?flow=` run does). The site clears `flow` after each push, like the other fields.
 
 | Event | Flow | Counted |
 |---|---|---|
@@ -71,4 +71,4 @@ Use the test build agreed in [BACKEND_INTEGRATION_TEST_PLAN.md](BACKEND_INTEGRAT
 ## 5. After launch
 
 - Watch the first day for a split far from 50/50. Some drift is expected, because only consenting visitors are counted.
-- Look for events with no `flow`. There shouldn't be any. If there are, a tag is reading a stale variable.
+- Look for events with no `flow`. Only `quiz_start` and `quiz_answer` should lack it, for new visitors. If any other event does, a tag is reading a stale variable.

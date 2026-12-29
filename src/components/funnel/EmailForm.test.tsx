@@ -126,11 +126,13 @@ describe("EmailForm (flow b)", () => {
       email: "sam@example.com",
       first_name: "Sam",
       last_name: "Rivera",
+      flow: "b",
     });
     expect(readSaved()).toStrictEqual({
       code: "rc-1",
       expiresAt: "2099-01-01T00:00:00.000Z",
       firstName: "Sam",
+      lastName: "Rivera",
       email: "sam@example.com",
     });
     /* The answers stay in this tab for "Change email". */
@@ -145,7 +147,7 @@ describe("EmailForm (flow b)", () => {
     submit();
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/check-email"));
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(Object.keys(body).sort()).toStrictEqual(["answers", "email", "last_name", "quiz_version"]);
+    expect(Object.keys(body).sort()).toStrictEqual(["answers", "email", "flow", "last_name", "quiz_version"]);
     expect(readSaved()).toMatchObject({ firstName: "" });
   });
 

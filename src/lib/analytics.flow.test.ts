@@ -44,6 +44,13 @@ describe("the flow on every event", () => {
     ]);
   });
 
+  it("leaves flow out for a visitor who has none yet", () => {
+    vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
+    trackStart(definitionOf("likeness-health-v11"), "age");
+    expect(events()[0]).toMatchObject({ event: "quiz_start" });
+    expect(events()[0]).not.toHaveProperty("flow");
+  });
+
   it("clears flow between pushes, like every other field", () => {
     window.localStorage.setItem("imageshield.flow.v1", "b");
     vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");

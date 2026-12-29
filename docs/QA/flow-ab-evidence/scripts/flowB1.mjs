@@ -119,7 +119,7 @@ const SAVE = "http://localhost:5199/v1/quiz/saved-answers";
   await p.waitForTimeout(500);
   await p.screenshot({ path: SHOTS + "B-check-email.png", fullPage: true });
   const txt = await p.locator("main").innerText();
-  record("BB.1", "check-email shows the address and provider button", txt.includes(email) && /gmail/i.test(txt), txt.split("\n").slice(0, 6).join(" / "));
+  record("BB.1", "check-email shows the address and inbox button", txt.includes(email) && /open inbox/i.test(txt), txt.split("\n").slice(0, 6).join(" / "));
   // polling cadence while visible
   const checks = () => apiCalls(log, "/check").map((r) => r.t);
   const t0 = Date.now(); await p.waitForTimeout(10000);

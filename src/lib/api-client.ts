@@ -15,7 +15,6 @@ import {
   refreshToken,
   type TokenPair,
 } from "./browser-session";
-import { apiFetch } from "./demo/demo";
 
 export class ApiFailure extends Error {
   constructor(
@@ -94,6 +93,8 @@ export type CallOptions = {
   query?: Record<string, string | number | undefined>;
   /** Set to true to include the access token. */
   authenticated?: boolean;
+  /** Gives the request up when aborted. */
+  signal?: AbortSignal;
 };
 
 const NO_CONTENT = 204;
@@ -128,12 +129,13 @@ export async function call<T>(
 
     let response: Response;
     try {
-      response = await apiFetch(url, {
+      response = await fetch(url, {
         method,
         headers,
         ...(options.body === undefined
           ? {}
           : { body: JSON.stringify(options.body) }),
+        ...(options.signal ? { signal: options.signal } : {}),
       });
     } catch (cause) {
       const why =

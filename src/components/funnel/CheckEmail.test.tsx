@@ -143,7 +143,7 @@ describe("CheckEmail", () => {
   it("names the address and offers the right mail button, in a new tab", async () => {
     await mount();
     expect(screen.getByText("sam@gmail.com")).toBeTruthy();
-    const open = screen.getByRole("link", { name: "Open Gmail" }) as HTMLAnchorElement;
+    const open = screen.getByRole("link", { name: "Open inbox" }) as HTMLAnchorElement;
     expect(open.href).toBe("https://mail.google.com/");
     expect(open.target).toBe("_blank");
     expect(screen.getByText("Keep this page open. After you open the link, come back here.")).toBeTruthy();
@@ -259,14 +259,14 @@ describe("CheckEmail layout and feedback", () => {
   });
 
   it.each([
-    ["sam@outlook.com", "Open Outlook", "https://outlook.live.com/mail/"],
-    ["sam@yahoo.com", "Open Yahoo Mail", "https://mail.yahoo.com/"],
-    ["sam@icloud.com", "Open iCloud Mail", "https://www.icloud.com/mail"],
-    ["Sam@GoogleMail.com", "Open Gmail", "https://mail.google.com/"],
-  ])("offers the right webmail for %s, in a new tab", async (email, label, href) => {
+    ["sam@outlook.com", "https://outlook.live.com/mail/"],
+    ["sam@yahoo.com", "https://mail.yahoo.com/"],
+    ["sam@icloud.com", "https://www.icloud.com/mail"],
+    ["Sam@GoogleMail.com", "https://mail.google.com/"],
+  ])("opens the right inbox for %s, in a new tab", async (email, href) => {
     writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email });
     await mount();
-    const open = screen.getByRole("link", { name: label }) as HTMLAnchorElement;
+    const open = screen.getByRole("link", { name: "Open inbox" }) as HTMLAnchorElement;
     expect(open.href).toBe(href);
     expect(open.target).toBe("_blank");
     expect(open.rel).toContain("noopener");
@@ -278,7 +278,7 @@ describe("CheckEmail layout and feedback", () => {
     await tick(POLL_FOR_MS + POLL_MS);
     expect(screen.queryByText("Waiting for verification")).toBeNull();
     expect(screen.getByRole("button", { name: "I've opened the link" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Gmail" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open inbox" })).toBeTruthy();
   });
 
   it("shows Sending… while a resend is on its way, then that it was sent", async () => {
