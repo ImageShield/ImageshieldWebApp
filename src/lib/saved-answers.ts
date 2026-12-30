@@ -508,7 +508,7 @@ export function consumeEmailNotice(): string | null {
     : null;
 }
 
-/* ── The "Open inbox" button ─────────────────────────────────────────────── */
+/* ── The "Open Inbox" button ─────────────────────────────────────────────── */
 
 const INBOXES: ReadonlyArray<{ domains: readonly string[]; href: string }> = [
   { domains: ["gmail.com", "googlemail.com"], href: "https://mail.google.com/" },
@@ -520,7 +520,7 @@ const INBOXES: ReadonlyArray<{ domains: readonly string[]; href: string }> = [
   { domains: ["icloud.com", "me.com", "mac.com"], href: "https://www.icloud.com/mail" },
 ];
 
-/** Where "Open inbox" goes for this address, picked by the part after `@`, or null. */
+/** Where "Open Inbox" goes for this address, picked by the part after `@`, or null. */
 export function inboxUrlFor(email: string): string | null {
   const at = email.lastIndexOf("@");
   if (at < 0) return null;

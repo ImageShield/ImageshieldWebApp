@@ -287,7 +287,7 @@ function CheckEmailScreen() {
             rel="noopener noreferrer"
             className="flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px]"
           >
-            Open inbox
+            Open Inbox
           </a>
         ) : (
           <p className="text-[14px] leading-[21px] text-black/45">
