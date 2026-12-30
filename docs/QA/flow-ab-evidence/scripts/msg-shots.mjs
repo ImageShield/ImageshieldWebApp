@@ -28,7 +28,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
     await toEmailStep(p); await p.waitForTimeout(600); await shot(p, `B-1-email-${size}`);
     const email = `b.${RUN}.${size}@gmail.com`;
     await p.locator('input[name="given-name"]').fill("Bea"); await p.locator('input[name="family-name"]').fill("Tester"); await p.locator('input[name="email"]').fill(email); await tick(p, "age-confirmed");
-    await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/); await p.waitForTimeout(800);
+    await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/\/check-email/); await p.waitForTimeout(800);
     await shot(p, `B-2-check-email-${size}`);
     const v = await ctx.newPage(); await v.goto(await verifyLinkFor(email)); await v.close();
     await p.waitForURL(/\/preview/, { timeout: 10000 }); await p.waitForTimeout(1800);

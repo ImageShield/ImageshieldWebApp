@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { trackStep } from "@/lib/analytics";
 import { validateEmailDetails } from "@/lib/contact";
 import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
@@ -16,14 +16,18 @@ import {
   writeSaved,
 } from "@/lib/saved-answers";
 import { noteRestart } from "@/lib/restart-notice";
-import { invalidateQuizDefinition, useQuizDefinition } from "@/lib/use-quiz-definition";
+import {
+  invalidateQuizDefinition,
+  loadQuizDefinition,
+  useQuizDefinition,
+} from "@/lib/use-quiz-definition";
 import { AdultConfirm, Field, FIELD, FIELD_PL } from "./fields";
 import { ContactCard, Envelope } from "./icons";
 import { FlowBOnly } from "./FlowBOnly";
 
 /**
  * Flow b's first step after the quiz (contract §1): first and last name (both
- * optional), email, and the required 18+ box. "See my score" stays disabled until the
+ * optional), email, and the required 18+ box. "Get my score" stays disabled until the
  * box is ticked, then saves the answers with the API, which emails the address a link
  * to verify it; the score comes once the link is opened.
  *
@@ -60,6 +64,11 @@ function EmailFormScreen() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /* The next page can take seconds to arrive on a slow connection, and `sending` ends
+     with the request. Pushing inside a transition keeps the button busy until the page
+     is there, so it can't be pressed again and send a second email. */
+  const [leaving, startLeaving] = useTransition();
+  const busy = sending || leaving;
   const [changing, setChanging] = useState(false);
 
   const { quiz } = useQuizDefinition();
@@ -99,7 +108,7 @@ function EmailFormScreen() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     /* The button is disabled without the 18+ tick; this covers anything else. */
-    if (sending || !ageConfirmed) return;
+    if (busy || !ageConfirmed) return;
     const funnel = readFunnel();
     if (declaresMinor(funnel.answers)) {
       leaveForNotEligible("replace");
@@ -111,14 +120,21 @@ function EmailFormScreen() {
       setError(parsed.error);
       return;
     }
-    if (quiz === null) {
+    setSending(true);
+    setError(null);
+    /* Saved details can fill this form before the quiz has loaded: wait for it rather
+       than fail. */
+    const definition = quiz ?? (await loadQuizDefinition().catch(() => null));
+    if (definition === null) {
       setError("We couldn't load the quiz just now. Please try again.");
+      setSending(false);
       return;
     }
     /* The same check the API makes, made first so a stale tab is sent back to the
        quiz rather than shown a "bug on our side" message. */
-    const answers = validateAnswers(quiz, funnel.answers);
+    const answers = validateAnswers(definition, funnel.answers);
     if (!answers.ok) {
+      setSending(false);
       router.replace(STEP_PATHS["quiz-questions"]);
       return;
     }
@@ -128,14 +144,13 @@ function EmailFormScreen() {
        say so here, before anything is saved or emailed. */
     if (!canKeepSaved()) {
       setError(STORAGE_BLOCKED_MESSAGE);
+      setSending(false);
       return;
     }
     const { details } = parsed;
-    setSending(true);
-    setError(null);
     try {
       const result = await saveAnswers({
-        quizVersion: quiz.quiz_version,
+        quizVersion: definition.quiz_version,
         answers: answers.answers,
         email: details.email,
         firstName: details.firstName,
@@ -171,7 +186,7 @@ function EmailFormScreen() {
         savedDetails: { lastName: details.lastName },
       });
       trackStep("details_submitted");
-      router.push(FLOW_B_PATHS.checkEmail);
+      startLeaving(() => router.push(FLOW_B_PATHS.checkEmail));
     } catch {
       setError("We couldn't reach the server. Check your connection.");
     } finally {
@@ -259,13 +274,13 @@ function EmailFormScreen() {
         </button>
         <button
           type="submit"
-          disabled={sending || !ageConfirmed}
-          aria-busy={sending}
+          disabled={busy || !ageConfirmed}
+          aria-busy={busy}
           className={`flex h-14 items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
-            sending ? "shimmer" : "disabled:opacity-40"
+            busy ? "shimmer" : "disabled:opacity-40"
           }`}
         >
-          {sending ? "Sending…" : "See my score"}
+          {busy ? "Sending…" : "Get my score"}
         </button>
       </div>
     </form>

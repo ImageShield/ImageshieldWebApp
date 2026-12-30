@@ -40,7 +40,8 @@ async function fetchDefinition(): Promise<QuizDefinition> {
   return (await response.json()) as QuizDefinition;
 }
 
-function load(): Promise<QuizDefinition> {
+/** The definition, from this tab's copy or the fetch already under way if there is one. */
+export function loadQuizDefinition(): Promise<QuizDefinition> {
   if (cached !== null) return Promise.resolve(cached);
   inFlight ??= fetchDefinition().then(
     (definition) => {
@@ -77,7 +78,7 @@ export function useQuizDefinition(): State & { reload: () => void } {
     if (cached !== null) return;
 
     let cancelled = false;
-    load().then(
+    loadQuizDefinition().then(
       (quiz) => {
         if (!cancelled) setState({ status: "ready", quiz, error: null });
       },

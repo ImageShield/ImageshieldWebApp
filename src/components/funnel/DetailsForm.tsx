@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { composePhone, DEFAULT_COUNTRY } from "@/lib/calling-codes";
 import { backPath, nextPath, STEP_PATHS } from "@/lib/funnel";
 import { leaveForNotEligible } from "@/lib/not-eligible";
@@ -65,6 +65,11 @@ export function DetailsForm() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /* The next page can take seconds to arrive on a slow connection, and `sending` ends
+     with the request. Pushing inside a transition keeps the button busy until the page
+     is there, so it can't be pressed again and send a second code. */
+  const [leaving, startLeaving] = useTransition();
+  const busy = sending || leaving;
 
   /* Adults only: someone who answered the age question with the under-18 band is
      sent away before this form can text them a code - no challenge cookie, and no
@@ -107,7 +112,7 @@ export function DetailsForm() {
     event.preventDefault();
     /* The button is already disabled without the two required ticks; this covers anything
        that submits the form some other way. The server refuses it regardless. */
-    if (sending || !ageConfirmed || !smsConsent) return;
+    if (busy || !ageConfirmed || !smsConsent) return;
     /* Again at the moment of sending, so the code can't go out in the gap before the
        redirect above lands. */
     if (declaresMinor(readFunnel().answers)) {
@@ -154,7 +159,7 @@ export function DetailsForm() {
         lastStep: "details",
       });
       trackStep("details_submitted");
-      router.push(nextPath("details") ?? STEP_PATHS.landing);
+      startLeaving(() => router.push(nextPath("details") ?? STEP_PATHS.landing));
     } catch {
       setError("We couldn't reach the server. Check your connection.");
     } finally {
@@ -277,13 +282,13 @@ export function DetailsForm() {
          */}
         <button
           type="submit"
-          disabled={sending || !ageConfirmed || !smsConsent}
-          aria-busy={sending}
+          disabled={busy || !ageConfirmed || !smsConsent}
+          aria-busy={busy}
           className={`flex h-14 items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
-            sending ? "shimmer" : "disabled:opacity-40"
+            busy ? "shimmer" : "disabled:opacity-40"
           }`}
         >
-          {sending ? "Sending code…" : "Get my score"}
+          {busy ? "Sending code…" : "Get my score"}
         </button>
       </div>
     </form>

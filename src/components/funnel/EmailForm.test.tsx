@@ -22,9 +22,11 @@ const QUIZ: QuizDefinition = {
   ],
 };
 const invalidate = vi.hoisted(() => vi.fn());
+const definition = vi.hoisted(() => ({ loaded: true, load: vi.fn() }));
 vi.mock("@/lib/use-quiz-definition", () => ({
-  useQuizDefinition: () => ({ quiz: QUIZ, error: null, reload: vi.fn() }),
+  useQuizDefinition: () => ({ quiz: definition.loaded ? QUIZ : null, error: null, reload: vi.fn() }),
   invalidateQuizDefinition: invalidate,
+  loadQuizDefinition: definition.load,
 }));
 
 const fetchMock = vi.fn();
@@ -41,6 +43,8 @@ beforeEach(() => {
   nav.replace.mockReset();
   leave.mockReset();
   invalidate.mockReset();
+  definition.loaded = true;
+  definition.load.mockReset().mockResolvedValue(QUIZ);
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -60,7 +64,7 @@ function fill(email = "sam@example.com", { first = "Sam", adult = true } = {}) {
   fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
   if (adult && !adultBox().checked) fireEvent.click(adultBox());
 }
-const submit = () => fireEvent.click(screen.getByRole("button", { name: "See my score" }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Get my score" }));
 
 /* QA F-06: the code can't be kept on this device (storage full or refused). The
    visitor is told so on this screen; no email goes out that this tab could never
@@ -97,10 +101,10 @@ describe("EmailForm (flow b)", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
   });
 
-  it("keeps See my score disabled until the 18+ box is ticked", () => {
+  it("keeps Get my score disabled until the 18+ box is ticked", () => {
     render(<EmailForm />);
     fill("sam@example.com", { adult: false });
-    const button = screen.getByRole("button", { name: "See my score" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "Get my score" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.click(adultBox());
     expect(button.disabled).toBe(false);
@@ -149,6 +153,33 @@ describe("EmailForm (flow b)", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(Object.keys(body).sort()).toStrictEqual(["answers", "email", "flow", "last_name", "quiz_version"]);
     expect(readSaved()).toMatchObject({ firstName: "" });
+  });
+
+  /* Saved details fill the form in one go, faster than the quiz loads. */
+  it("waits for a quiz still loading instead of failing", async () => {
+    definition.loaded = false;
+    let arrive: (quiz: QuizDefinition) => void = () => {};
+    definition.load.mockReturnValue(new Promise<QuizDefinition>((resolve) => (arrive = resolve)));
+    replyOnce(201, { resume_code: "rc-1", expires_at: "2099-01-01T00:00:00.000Z" });
+    render(<EmailForm />);
+    fill();
+    submit();
+    expect((screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    arrive(QUIZ);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/check-email"));
+  });
+
+  it("says so when the quiz can't be loaded, and can be tried again", async () => {
+    definition.loaded = false;
+    definition.load.mockRejectedValue(new Error("offline"));
+    render(<EmailForm />);
+    fill();
+    submit();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load the quiz/);
+    expect((screen.getByRole("button", { name: "Get my score" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("checks the email before sending anything", () => {

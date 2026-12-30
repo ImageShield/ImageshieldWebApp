@@ -25,7 +25,7 @@ for (const [id, label, token] of [
   const ctx = await newCtx(b); const p = watch(await ctx.newPage(), ctx.__log);
   const email = "cr1." + RUN + "@example.test";
   await toEmailStep(p); await fillEmail(p, { first: "Cy", email });
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/\/check-email/);
   const token = await continueTokenFor(email);
   await (await ctx.newPage()).goto(await verifyLinkFor(email));
   const first = await newCtx(b); const f = watch(await first.newPage(), first.__log);

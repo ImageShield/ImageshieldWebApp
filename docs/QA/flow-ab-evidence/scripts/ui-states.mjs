@@ -7,7 +7,7 @@ for (const [size, viewport] of Object.entries({ desktop: { width: 1280, height: 
   const ctx = await newCtx(b, { viewport }); const p = await ctx.newPage();
   await p.clock.install();
   await toEmailStep(p); await fillEmail(p, { email: `s.${RUN}.${size}@gmail.com` });
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/\/check-email/);
   await p.clock.fastForward("00:31"); await p.waitForTimeout(400);
   await p.getByRole("button", { name: "Send it again" }).click();
   await p.getByText("We've sent it again.").waitFor({ timeout: 5000 });

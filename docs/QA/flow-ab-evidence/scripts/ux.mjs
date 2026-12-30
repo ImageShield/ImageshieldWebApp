@@ -10,7 +10,7 @@ const fbq = (p) => p.evaluate(() => JSON.parse(JSON.stringify((window.fbq && win
   const email = "an." + RUN + "@example.test";
   await toEmailStep(p, { consentChoice: "Accept all" });
   await fillEmail(p, { first: "Ana", email, marketing: true });
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/check-email/);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/check-email/);
   const v = await ctx.newPage(); await v.goto(await verifyLinkFor(email)); await v.close();
   await p.waitForURL(/preview/, { timeout: 8000 }); await p.waitForTimeout(1200);
   await fillPhone(p, "2028" + PH); await tick(p, "sms-consent");
@@ -52,7 +52,7 @@ for (const [name, vp] of Object.entries(VPS)) {
   const ov = async (label) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); record(`RS.${name}.${label}`, `${name}: no horizontal overflow on ${label}`, o <= 0, `${o}px`); };
   await p.screenshot({ path: SHOTS + `${name}-email.png`, fullPage: true }); await ov("email");
   await fillEmail(p, { email });
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/check-email/); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/check-email/); await p.waitForTimeout(500);
   await p.screenshot({ path: SHOTS + `${name}-check-email.png`, fullPage: true }); await ov("check-email");
   const v = await ctx.newPage(); await v.goto(await verifyLinkFor(email)); await v.close();
   await p.waitForURL(/preview/, { timeout: 8000 }); await p.waitForTimeout(1500);
@@ -80,7 +80,7 @@ for (const [name, vp] of Object.entries(VPS)) {
   // error announcement with JS validation (bypass native validation)
   await p.locator('input[name="email"]').fill("k@x");
   await p.locator("form").first().evaluate((f) => f.setAttribute("novalidate", ""));
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForTimeout(300);
   const al = await p.locator('[role="alert"]').allInnerTexts();
   const inv = await p.locator('input[name="email"]').getAttribute("aria-invalid");
   const focused = await p.evaluate(() => document.activeElement?.getAttribute("name"));

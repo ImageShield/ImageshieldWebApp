@@ -21,7 +21,7 @@ const b = await launch();
   const p = watch(await ctx.newPage(), log);
   const email = "quota" + Date.now() + "@example.test";
   await p.goto(BASE + "/quiz?flow=b"); await consent(p); await doQuiz(p); await p.waitForURL(/\/email/);
-  await fillEmail(p, { email }); await p.getByRole("button", { name: "See my score" }).click(); await p.waitForTimeout(1500);
+  await fillEmail(p, { email }); await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForTimeout(1500);
   const al = await p.locator('[role="alert"]').allInnerTexts();
   record("ST.4", "code can't be kept: message on /email, nothing saved or emailed, no redirect", /\/email$/.test(new URL(p.url()).pathname) && al.some((t) => /browser/i.test(t)) && apiCalls(log, "saved-answers").length === 0 && verifyCount(email) === 0, al.join(" | "));
   await p.screenshot({ path: SHOTS + "B-storage-blocked-message.png", fullPage: true });

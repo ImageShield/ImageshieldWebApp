@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
 import { startOtp } from "@/lib/browser-auth";
 import { composePhone, DEFAULT_COUNTRY } from "@/lib/calling-codes";
 import { validatePhoneStep } from "@/lib/contact";
@@ -36,6 +36,11 @@ export function PhoneStepForm() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /* The next page can take seconds to arrive on a slow connection, and `sending` ends
+     with the request. Pushing inside a transition keeps the button busy until the page
+     is there, so it can't be pressed again and send a second code. */
+  const [leaving, startLeaving] = useTransition();
+  const busy = sending || leaving;
 
   const { callingCode } = callingCodeOf(country);
   /* The codes consent is required, the promotional opt-in is not - as in flow a. */
@@ -43,7 +48,7 @@ export function PhoneStepForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (sending || !ready) return;
+    if (busy || !ready) return;
     /* Answers may be gone from this tab (a later visit), in which case the API has
        them and the under-18 answer was already turned away at the end of the quiz. */
     if (declaresMinor(readFunnel().answers)) {
@@ -72,7 +77,7 @@ export function PhoneStepForm() {
         resendAfter: result.resendAfter ?? undefined,
         lastStep: "details",
       });
-      router.push(STEP_PATHS.otp);
+      startLeaving(() => router.push(STEP_PATHS.otp));
     } catch {
       setError("We couldn't reach the server. Check your connection.");
     } finally {
@@ -108,13 +113,13 @@ export function PhoneStepForm() {
 
       <button
         type="submit"
-        disabled={sending || !ready}
-        aria-busy={sending}
+        disabled={busy || !ready}
+        aria-busy={busy}
         className={`mt-8 flex h-14 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-ink-inverse transition-colors hover:bg-cta sm:w-[317px] ${
-          sending ? "shimmer" : "disabled:opacity-40"
+          busy ? "shimmer" : "disabled:opacity-40"
         }`}
       >
-        {sending ? "Sending code…" : "See my full report"}
+        {busy ? "Sending code…" : "See my full report"}
       </button>
     </form>
   );

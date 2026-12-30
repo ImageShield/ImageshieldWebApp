@@ -4,7 +4,7 @@
  * Flow b's saved answers: the quiz kept with the API under a resume code until the
  * email is verified and the phone is proved (WEB-CONTRACT-2026-12-23-SAVED-QUIZ-ANSWERS).
  *
- *   save    POST /v1/quiz/saved-answers           at "See my score"; emails a link
+ *   save    POST /v1/quiz/saved-answers           at "Get my score"; emails a link
  *   resend  POST /v1/quiz/saved-answers/resend    the link again
  *   check   POST /v1/quiz/saved-answers/check     has the link been opened?
  *   score   POST /v1/quiz/saved-answers/score     the score, once it has

@@ -12,7 +12,7 @@ async function toPreview({ email, first = "Pia", marketing = false, viewport } =
   const ctx = await newCtx(b, viewport ? { viewport } : {}); const log = ctx.__log; const p = watch(await ctx.newPage(), log);
   await toEmailStep(p);
   await fillEmail(p, { first, email, marketing });
-  await p.getByRole("button", { name: "See my score" }).click();
+  await p.getByRole("button", { name: "Get my score" }).click();
   await p.waitForURL(/\/check-email/);
   const v = await ctx.newPage(); await v.goto(await verifyLinkFor(email)); await v.close();
   await p.waitForURL(/\/preview/, { timeout: 8000 });
@@ -136,7 +136,7 @@ async function page_dl_all(p) { return p.evaluate(() => JSON.parse(JSON.stringif
   // unverified
   await toEmailStep(p, { flowParam: "" });
   await fillEmail(p, { email: "unv." + RUN + "@example.test" });
-  await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/);
+  await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/\/check-email/);
   await p.goto(BASE + "/preview"); await p.waitForTimeout(2500);
   record("BC.11", "unverified code on /preview → /check-email", /\/check-email/.test(p.url()), p.url());
   // direct URL with no state

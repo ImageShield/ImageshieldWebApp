@@ -26,7 +26,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
     if (domain === "gmail.com") await shot(p, `B-email-${size}`);
     const email = `b.${RUN}.${size}@${domain}`;
     await fillEmail(p, { first: "Bea", email });
-    await p.getByRole("button", { name: "See my score" }).click(); await p.waitForURL(/\/check-email/); await p.waitForTimeout(800);
+    await p.getByRole("button", { name: "Get my score" }).click(); await p.waitForURL(/\/check-email/); await p.waitForTimeout(800);
     await shot(p, `B-check-email-${domain.split(".")[0]}-${size}`);
     if (domain === "gmail.com") {
       // resend feedback once the cooldown has run (30 s): skip waiting, just shoot the countdown state above
