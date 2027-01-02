@@ -232,7 +232,12 @@ describe("QuizFlow finishing with no flow yet (contract §0)", () => {
     expect(completes()).toStrictEqual([flow]);
     /* The visit is opened then too, with the answers and that flow (contract §0). */
     expect(callsTo("/v1/quiz/visits").map(([, init]) => JSON.parse(init.body))).toStrictEqual([
-      { quiz_version: "test-v1", answers: { age: "18-24", gender: "Female" }, flow },
+      {
+        quiz_version: "test-v1",
+        answers: { age: "18-24", gender: "Female" },
+        flow,
+        browser_id: window.localStorage.getItem("imageshield.browser.v1"),
+      },
     ]);
   });
 

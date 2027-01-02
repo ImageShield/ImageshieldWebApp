@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiFailure } from "./api-client";
 import { currentFlow, keepFlow } from "./flow";
-import { noteVisitDetails, openVisit, visitCode, withVisit } from "./visit";
+import { forgetVisit, noteVisitDetails, openVisit, visitCode, withVisit } from "./visit";
 
 const KEY = "imageshield.visit.v1";
+const BROWSER_KEY = "imageshield.browser.v1";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ANSWERS = { age: "25-34" };
 const DETAILS = { email: "sam@example.com", phone: "+15555550101" };
 const fetchMock = vi.fn();
@@ -34,7 +36,7 @@ describe("openVisit", () => {
     await vi.waitFor(() => expect(visitCode()).toBe("v-1"));
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/v1/quiz/visits");
     expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
-    expect(sent()).toStrictEqual({ quiz_version: "v17", answers: ANSWERS, flow: "a" });
+    expect(sent()).toStrictEqual({ quiz_version: "v17", answers: ANSWERS, flow: "a", browser_id: expect.stringMatching(UUID) });
   });
 
   it("still opens for a forced flow, without the flow", async () => {
@@ -58,6 +60,42 @@ describe("openVisit", () => {
     await noteVisitDetails(DETAILS);
     expect(visitCode()).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the same browser id with the next visit, after a sign-up too", async () => {
+    openVisit("v17", ANSWERS);
+    await vi.waitFor(() => expect(visitCode()).toBe("v-1"));
+    forgetVisit();
+    await vi.waitFor(() => {
+      openVisit("v17", ANSWERS);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(sent(1).browser_id).toBe(sent(0).browser_id);
+    expect(window.localStorage.getItem(BROWSER_KEY)).toBe(sent(0).browser_id);
+  });
+
+  it("sends no browser id when it can't be kept", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    openVisit("v17", ANSWERS);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await noteVisitDetails(DETAILS);
+    setItem.mockRestore();
+    expect(sent()).not.toHaveProperty("browser_id");
+  });
+
+  it.each([
+    "body: Unrecognized key(s) in object: 'browser_id'",
+    "browser_id: Invalid uuid",
+  ])("opens the visit without the browser id when the API refuses it: %s", async (message) => {
+    keepFlow("a");
+    fetchMock.mockImplementationOnce(async () =>
+      reply(400, { error: "VALIDATION_FAILED", message }),
+    );
+    openVisit("v17", ANSWERS);
+    await vi.waitFor(() => expect(visitCode()).toBe("v-1"));
+    expect(sent(1)).toStrictEqual({ quiz_version: "v17", answers: ANSWERS, flow: "a" });
   });
 
   it("drops a code more than 30 days old", () => {

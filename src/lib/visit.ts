@@ -13,7 +13,7 @@
  * a visit code every later call works as it did.
  *
  * THE VISIT CODE IS TREATED LIKE THE RESUME CODE: localStorage and request bodies to our
- * API only - never a URL, analytics, HubSpot or a log.
+ * API only - never a URL, analytics, HubSpot or a log. The browser id is too.
  */
 
 import { ApiFailure, call } from "./api-client";
@@ -21,6 +21,8 @@ import { countedFlow } from "./flow";
 import type { QuizAnswers } from "./quiz";
 
 const KEY = "imageshield.visit.v1";
+/** Outlives the visits: retakes from one browser are counted as one visitor. */
+const BROWSER_KEY = "imageshield.browser.v1";
 /** The API forgets who a visit was after this long, and then refuses its code. */
 const LIFETIME_MS = 30 * 24 * 60 * 60_000;
 
@@ -52,6 +54,22 @@ export function forgetVisit(): void {
 }
 
 /**
+ * The random id of this browser, made once and kept. Null when it can't be kept: a new
+ * one on every visit would count one visitor many times.
+ */
+function browserId(): string | null {
+  try {
+    const kept = window.localStorage.getItem(BROWSER_KEY);
+    if (kept) return kept;
+    const id = crypto.randomUUID();
+    window.localStorage.setItem(BROWSER_KEY, id);
+    return window.localStorage.getItem(BROWSER_KEY) === id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Opens a visit for a finished quiz. One per visitor: finishing again after going back a
  * question keeps the visit already open, so nobody is counted twice. The final answers
  * go with the save.
@@ -59,9 +77,17 @@ export function forgetVisit(): void {
 export function openVisit(quizVersion: string, answers: QuizAnswers): void {
   if (opening !== null || visitCode() !== null) return;
   const flow = countedFlow();
-  opening = call<{ visit_code?: unknown }>("POST", "/v1/quiz/visits", {
-    body: { quiz_version: quizVersion, answers, ...(flow ? { flow } : {}) },
-  })
+  const browser = browserId();
+  const send = (fields: { browser_id?: string }) =>
+    call<{ visit_code?: unknown }>("POST", "/v1/quiz/visits", {
+      body: { quiz_version: quizVersion, answers, ...(flow ? { flow } : {}), ...fields },
+    });
+  opening = send(browser ? { browser_id: browser } : {})
+    /* An API that doesn't take the id yet refuses the whole visit: open it without. */
+    .catch((error: unknown) => {
+      if (browser !== null && refused(error, "browser_id")) return send({});
+      throw error;
+    })
     .then((response) => {
       const code = response?.visit_code;
       if (typeof code !== "string" || code === "") return;
@@ -113,6 +139,15 @@ export async function withVisit<T>(send: (fields: VisitFields) => Promise<T>): P
 const refusedVisit = (error: unknown): boolean =>
   error instanceof ApiFailure &&
   (error.code === "QUIZ_VISIT_NOT_FOUND" ||
-    (error.code === "VALIDATION_FAILED" &&
-      (/^\s*(flow|visit_code)\b/.test(error.message) ||
-        /unrecognized key.*'(flow|visit_code)'/i.test(error.message))));
+    refused(error, "flow") ||
+    refused(error, "visit_code"));
+
+/** Whether the API refused the call over this field: unknown to it, or malformed. */
+function refused(error: unknown, field: "flow" | "visit_code" | "browser_id"): boolean {
+  return (
+    error instanceof ApiFailure &&
+    error.code === "VALIDATION_FAILED" &&
+    (new RegExp(`^\\s*${field}\\b`).test(error.message) ||
+      new RegExp(`unrecognized key.*'${field}'`, "i").test(error.message))
+  );
+}
