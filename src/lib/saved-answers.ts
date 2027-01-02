@@ -501,9 +501,14 @@ export function setEmailNotice(result: EmailResult | null): void {
 
 /** What to tell the visitor about their email on the score screen, once. */
 export function consumeEmailNotice(): string | null {
-  const result = pendingEmailNotice;
+  const notice = peekEmailNotice();
   pendingEmailNotice = null;
-  return result === "in_use"
+  return notice;
+}
+
+/** The same, left in place: for flow b's last screen, which reads it while rendering. */
+export function peekEmailNotice(): string | null {
+  return pendingEmailNotice === "in_use"
     ? "This email is already on another ImageShield account. Your answers are saved to this one."
     : null;
 }

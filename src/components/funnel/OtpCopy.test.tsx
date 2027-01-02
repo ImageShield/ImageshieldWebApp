@@ -6,8 +6,8 @@ import OtpPage from "@/app/otp/page";
 
 /*
  * Stakeholder messaging round. `/otp` is shared: flow a keeps its words exactly; flow b,
- * which has already seen its score, is told what the code adds (the full report, the
- * score in the app) and its button matches the preview's "See my full report".
+ * which has already seen its score, is told what the code is for (the link to
+ * the app, where the score waits) and its button says so.
  */
 
 vi.mock("next/navigation", () => ({
@@ -36,7 +36,7 @@ describe("/otp copy (stakeholder messaging round)", () => {
     const { container } = render(<OtpPage />);
     expect(container.querySelector("main p")?.textContent).toBe(FLOW_A_SUBTITLE);
     expect(screen.getByRole("button", { name: "Get my score" })).toBeTruthy();
-    expect(screen.queryByText(/See my full report/)).toBeNull();
+    expect(screen.queryByText(/Get the app/)).toBeNull();
   });
 
   it("flow a with a stale saved code left over keeps flow a's words", () => {
@@ -47,16 +47,16 @@ describe("/otp copy (stakeholder messaging round)", () => {
     expect(screen.getByRole("button", { name: "Get my score" })).toBeTruthy();
   });
 
-  it("flow b: promises the full report and the app, not the score it has seen", () => {
+  it("flow b: promises the link to the app, not a report on this site", () => {
     vi.stubEnv("NEXT_PUBLIC_SIGNUP_AB_TEST", "on");
     window.localStorage.setItem("imageshield.flow.v1", "b");
     writeSaved({ code: "rc-1", expiresAt: "2099-01-01T00:00:00.000Z", firstName: "Sam", email: "sam@example.com" });
     const { container } = render(<OtpPage />);
     const subtitle = container.querySelector("main p")?.textContent ?? "";
-    expect(subtitle).toContain("see your full report");
+    expect(subtitle).toContain("text you a link");
     expect(subtitle).toContain("ImageShield app");
     expect(subtitle).not.toContain("receive your Likeness Health Score");
-    expect(screen.getByRole("button", { name: "See my full report" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get the app" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Get my score" })).toBeNull();
   });
 });

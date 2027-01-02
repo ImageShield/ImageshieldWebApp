@@ -75,6 +75,12 @@ function apiBaseUrl(): string {
   return url.replace(/\/+$/, "");
 }
 
+/** The API's own page for getting the app: it sends a phone to its store, and shows
+ *  both store buttons on a computer. */
+export function appDownloadUrl(): string {
+  return `${apiBaseUrl()}/public/app`;
+}
+
 function withQuery(
   path: string,
   query?: Record<string, string | number | undefined>,

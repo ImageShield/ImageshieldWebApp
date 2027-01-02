@@ -26,7 +26,8 @@ import {
  *   quiz_answer    an answer committed                      quiz_version, question,
  *                                                           question_number, answer?
  *   quiz_complete  the last question answered               quiz_version, question_count
- *   score_shown    a generated score on the result screen   (attribution only)
+ *   score_shown    a: a generated score on the result screen (attribution only)
+ *                  b: the get the app screen, which flow b ends on instead
  *
  * and, for the sign-up test (`lib/flow.ts`), one event per step after the quiz, none
  * carrying anything but attribution and the flow:
@@ -41,7 +42,7 @@ import {
  * split by flow. A new visitor is given one only as the quiz ends, so `quiz_start` and
  * `quiz_answer` carry none for them. `quiz_complete` is "quiz finished" for both.
  *
- * `score_shown` is the Lead conversion: it fires once the score has loaded and is on
+ * `score_shown` is the Lead conversion: in flow a it fires once the score has loaded and is on
  * screen, not when the URL changes to /score - a pending or failed score, or a redirect
  * away, sends nothing. It carries no quiz version: the record the result screen renders
  * doesn't hold one, and the funnel's own copy isn't guaranteed to survive to here.

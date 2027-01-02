@@ -79,12 +79,11 @@ describe("ScorePreview, the stakeholder messaging round", () => {
   it("asks for the mobile number with the stakeholder's heading and says why", async () => {
     answer(200, ENVELOPE);
     render(<ScorePreview />);
-    const heading = await screen.findByRole("heading", { name: "Enter your mobile number" });
+    const heading = await screen.findByRole("heading", { name: "Continue in the free ImageShield app" });
     const card = heading.parentElement!;
     expect(card.textContent).toContain(
-      "To transfer your score and personalized recommendations from this website to the ImageShield app, we need your mobile number.",
+      "Enter your mobile number below and we'll text you a link so that we can transfer your score and safety recommendations from this website to the free ImageShield app.",
     );
-    expect(card.textContent).toContain("We'll use it to sign you in to the app.");
     expect(screen.queryByText(/See what's behind your score/)).toBeNull();
   });
 
@@ -93,12 +92,12 @@ describe("ScorePreview, the stakeholder messaging round", () => {
     render(<ScorePreview />);
     const list = await screen.findByRole("list", { name: /After you confirm your number/ });
     expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toStrictEqual([
-      "The risk factors that shaped your score",
-      "Recommendations to keep your likeness safe",
-      "Your score, ready in the ImageShield app",
+      "Why you've gotten your score",
+      "Recommendations on how to improve your score and your online safety",
+      "Actions you can take right now to better protect yourself and your family",
     ]);
     expect(screen.getByLabelText("Phone number")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "See my full report" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Text me my code" })).toBeTruthy();
   });
 
   it("offers the app, with both store links opening in a new tab, and says to enter the number first", async () => {
@@ -117,7 +116,7 @@ describe("ScorePreview, the stakeholder messaging round", () => {
   it("keeps the report locked: shapes only, still none of the real words, with the new copy", async () => {
     answer(200, ENVELOPE);
     const { container } = render(<ScorePreview />);
-    await screen.findByRole("heading", { name: "Enter your mobile number" });
+    await screen.findByRole("heading", { name: "Continue in the free ImageShield app" });
     expect(container.textContent).not.toContain("SECRET FACTOR LINE");
     expect(container.textContent).not.toContain("SECRET RECOMMENDATION");
     expect(container.textContent).not.toContain("Age");
@@ -127,7 +126,7 @@ describe("ScorePreview, the stakeholder messaging round", () => {
   it("shows neither the phone step nor the app before the score has loaded", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     render(<ScorePreview />);
-    expect(screen.queryByRole("heading", { name: "Enter your mobile number" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Continue in the free ImageShield app" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Get the ImageShield app" })).toBeNull();
   });
 });

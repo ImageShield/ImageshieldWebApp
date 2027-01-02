@@ -78,7 +78,7 @@ describe("replacing earlier answers (QA F-11)", () => {
     render(<Calculating />);
     fireEvent.click(await screen.findByRole("button", { name: "Yes, use my new answers" }, settled));
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }, settled));
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(screen.queryByText("You took the quiz before")).toBeNull();
     expect(claimBodies()).toStrictEqual([
       { resume_code: "rc-1" },
@@ -91,7 +91,7 @@ describe("replacing earlier answers (QA F-11)", () => {
   it("acts on a claim once, even when the quiz definition arrives afterwards", async () => {
     claims = [{ status: 201, body: ENVELOPE }];
     const { rerender } = render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     definition.quiz = QUIZ;
     rerender(<Calculating />);
     await act(async () => {

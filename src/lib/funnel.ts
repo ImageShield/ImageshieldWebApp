@@ -44,7 +44,7 @@ export const STEP_PATHS: Record<FunnelStep, string> = {
  * Flow b's own screens (see `lib/flow.ts`). Kept out of FUNNEL_STEPS on purpose: that
  * array is flow a's order, and the screens derive next/back from it. Flow b runs
  *
- *   quiz-questions → email → check-email → preview → otp → calculating → score
+ *   quiz-questions → email → check-email → preview → otp → calculating → your-app
  *
  * and each of its screens names where it goes rather than deriving it.
  *
@@ -54,6 +54,9 @@ export const STEP_PATHS: Record<FunnelStep, string> = {
  *   preview      the score, with what is under it hidden, and the phone number - the
  *                18+ and SMS boxes are asked here, not with the email.
  *
+ *   your-app     the end: the score waits in the app, and the install link was texted.
+ *                Flow b never shows the full report at /score.
+ *
  * `/otp` and `/calculating` are shared: the code is the same code, and `/calculating`
  * claims the saved answers instead of posting them.
  */
@@ -61,6 +64,7 @@ export const FLOW_B_PATHS = {
   email: "/email",
   checkEmail: "/check-email",
   preview: "/preview",
+  yourApp: "/your-app",
   /** Marketing's "come back and finish" link (contract §7): `/continue?t=<token>`. */
   continue: "/continue",
 } as const;

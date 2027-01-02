@@ -7,7 +7,7 @@ import { FLOW_B_PATHS, NOT_ELIGIBLE_PATH, STEP_PATHS } from "@/lib/funnel";
  * The front door - `/` and the quiz intro at `/quiz` - stays open to crawlers: it is
  * the public face of the funnel. Everything after it is somebody's own session: their
  * contact form, code entry, loading screen and score, plus the not-eligible page and the
- * API routes - and flow b's email, check-email and score-preview screens, for the same
+ * API routes - and flow b's email, check-email, score-preview and get-the-app screens, for the same
  * reasons. None of those has anything to index and several are personal.
  *
  * `/quiz/questions` is not listed: a crawler that follows the intro lands there, and an
@@ -29,6 +29,7 @@ export default function robots(): MetadataRoute.Robots {
         FLOW_B_PATHS.email,
         FLOW_B_PATHS.checkEmail,
         FLOW_B_PATHS.preview,
+        FLOW_B_PATHS.yourApp,
         FLOW_B_PATHS.continue,
         NOT_ELIGIBLE_PATH,
         "/api/",

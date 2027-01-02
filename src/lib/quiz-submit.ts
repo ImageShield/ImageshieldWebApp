@@ -187,12 +187,14 @@ export async function claimSavedAnswers(replace = false): Promise<ClaimOutcome> 
     finishSaved();
     forgetVisit();
     markAnswersScored();
+    writeFunnel({ linkTexted: true });
     return { ok: true };
   }
   if (result.reason === "done") {
     finishSaved();
     forgetVisit();
     markAnswersScored();
+    writeFunnel({ linkTexted: true });
     return { ok: true };
   }
   if (result.reason === "retake") {
@@ -210,6 +212,8 @@ export function keepEarlierAnswers(): void {
   /* The answers in this tab were turned down: they must never be posted after this,
      least of all by Back from /score landing on /calculating (QA F-03). */
   markAnswersScored();
+  /* Texted on the claim that found the earlier quiz, whichever answer they give. */
+  writeFunnel({ linkTexted: true });
 }
 
 /**

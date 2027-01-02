@@ -399,7 +399,7 @@ export function OtpForm() {
             busy ? "shimmer" : "disabled:opacity-40"
           }`}
         >
-          {busy ? "Verifying…" : flowB ? "See my full report" : "Get my score"}
+          {busy ? "Verifying…" : flowB ? "Get the app" : "Get my score"}
         </button>
       </div>
     </div>

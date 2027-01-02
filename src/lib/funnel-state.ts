@@ -71,6 +71,9 @@ export type FunnelState = {
    *  again with the same answers (Back from /score) posts nothing (QA F-03); answers
    *  changed since are posted as before. */
   scoredAnswers?: string;
+  /** Flow b: the claim was answered, so the backend has texted this number the link that
+   *  installs the app (contract §5) - which the last screen says. */
+  linkTexted?: boolean;
 };
 
 const EMPTY: FunnelState = { answers: {} };

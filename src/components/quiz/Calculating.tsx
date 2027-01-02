@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ShieldMark } from "@/components/ShieldMark";
-import { FLOW_B_PATHS, nextPath, STEP_PATHS } from "@/lib/funnel";
+import { currentFlow } from "@/lib/flow";
+import { FLOW_B_PATHS, STEP_PATHS } from "@/lib/funnel";
 import { leaveForNotEligible } from "@/lib/not-eligible";
 import { readFunnel } from "@/lib/funnel-state";
 import { quizIncomplete } from "@/lib/quiz";
@@ -22,12 +23,16 @@ import { savedAnswersInPlay } from "@/lib/saved-answers";
 
 type Outcome = SubmitOutcome | ClaimOutcome;
 
+/** Where a finished quiz goes: flow a to the full report, flow b to get the app. */
+const finishPath = () => (currentFlow() === "b" ? FLOW_B_PATHS.yourApp : STEP_PATHS.score);
+
 const subscribe = () => () => {};
 const claimingSnapshot = () => savedAnswersInPlay() !== null;
 const notClaimingOnServer = () => false;
 
 /**
- * Submits the answers, then hands over to the score screen.
+ * Submits the answers, then hands over to the score screen - or, in flow b, to the get
+ * the app screen.
  *
  * The quiz is answered several screens back, so by the time this runs the answers have
  * been in sessionStorage for a minute or two and the code entered on the previous
@@ -91,7 +96,7 @@ export function Calculating() {
   const apply = useCallback(
     (outcome: Outcome) => {
       if (outcome.ok) {
-        return router.push(nextPath("calculating") ?? STEP_PATHS.score);
+        return router.push(finishPath());
       }
       if (outcome.reason === "signed-out") {
         return router.replace(mode.current === "claim" ? FLOW_B_PATHS.preview : STEP_PATHS.details);
@@ -187,11 +192,11 @@ export function Calculating() {
 
     /* Flow b claims, and needs neither the definition nor the answers in this tab: a
        visitor back on another day has neither, and the API has both. */
-    /* Back from /score: these answers are already on record (or were turned down).
-       Nothing to write - back to the score, replacing this screen (QA F-03). */
+    /* Back from /score or /your-app: these answers are already on record (or were turned down).
+       Nothing to write - back to where they were, replacing this screen (QA F-03). */
     if (!started.current && savedAnswersInPlay() === null && alreadySettled()) {
       started.current = true;
-      router.replace(STEP_PATHS.score);
+      router.replace(finishPath());
       return;
     }
     if (!started.current && savedAnswersInPlay() !== null) {
@@ -262,7 +267,7 @@ export function Calculating() {
           disabled={replacing}
           onClick={() => {
             keepEarlierAnswers();
-            router.push(STEP_PATHS.score);
+            router.push(finishPath());
           }}
           className="mt-5 text-sm font-medium text-brand transition-colors hover:opacity-70 disabled:text-ink-faint"
         >

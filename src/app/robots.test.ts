@@ -20,6 +20,7 @@ it("keeps crawlers out of the private funnel routes and the API", () => {
     "/email",
     "/check-email",
     "/preview",
+    "/your-app",
     "/continue",
     "/not-eligible",
     "/api/",

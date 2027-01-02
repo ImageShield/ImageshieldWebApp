@@ -72,11 +72,11 @@ afterEach(() => {
 const settled = { timeout: 3000 };
 
 describe("Calculating in flow b", () => {
-  it("claims the saved answers, keeps the envelope for /score and clears the code", async () => {
+  it("claims the saved answers, clears the code and goes to get the app", async () => {
     replies([{ status: 201, body: ENVELOPE }]);
     render(<Calculating />);
 
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(claimBodies()).toStrictEqual([{ resume_code: "rc-1" }]);
     expect(consumeCachedEnvelope()).toMatchObject({ scope_note: "note" });
     expect(readSaved()).toBeNull();
@@ -94,30 +94,30 @@ describe("Calculating in flow b", () => {
     expect(readSaved()).not.toBeNull();
     fireEvent.click(yes);
 
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(claimBodies()).toStrictEqual([{ resume_code: "rc-1" }, { resume_code: "rc-1", replace: true }]);
     expect(readSaved()).toBeNull();
   });
 
-  it("keeps the earlier answers on no: drops the code and shows the score on record", async () => {
+  it("keeps the earlier answers on no: drops the code and goes to get the app", async () => {
     replies([{ status: 409, body: { error: "QUIZ_ALREADY_TAKEN", message: "x" } }]);
     render(<Calculating />);
 
     fireEvent.click(
       await screen.findByRole("button", { name: "No, keep my earlier answers" }, settled),
     );
-    expect(nav.push).toHaveBeenCalledWith("/score");
+    expect(nav.push).toHaveBeenCalledWith("/your-app");
     expect(readSaved()).toBeNull();
     expect(claimBodies()).toHaveLength(1);
   });
 
-  it("shows the score when the answers were already claimed (a second tab)", async () => {
+  it("goes to get the app when the answers were already claimed (a second tab)", async () => {
     replies(
       [{ status: 404, body: { error: "SAVED_ANSWERS_NOT_FOUND", message: "x" } }],
       { status: 200, body: { score: null, scope_note: "" } },
     );
     render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(readSaved()).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe("Calculating in flow b", () => {
     ]);
     render(<Calculating />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }, settled));
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(claimBodies()).toHaveLength(2);
   });
 });

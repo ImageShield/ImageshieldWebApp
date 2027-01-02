@@ -18,6 +18,7 @@ import { bandLabel, riskLevelOf, type RiskLevel, type Score } from "@/lib/score"
 import { noteRestart, type RestartReason } from "@/lib/restart-notice";
 import { invalidateQuizDefinition } from "@/lib/use-quiz-definition";
 import { handoffFor } from "@/lib/handoff";
+import { AppBenefits } from "./AppBenefits";
 import { DownloadPrompt } from "./DownloadPrompt";
 import { ScoreGauge } from "./ScoreGauge";
 import { WARM_CARD } from "./ScoreResult";
@@ -31,13 +32,6 @@ const RISK_WORD: Record<RiskLevel, string> = {
   low: "text-risk-low",
 };
 
-/** What the code opens, said under the phone step's reason for asking. */
-export const UNLOCKS = [
-  "The risk factors that shaped your score",
-  "Recommendations to keep your likeness safe",
-  "Your score, ready in the ImageShield app",
-] as const;
-
 type State =
   | { kind: "loading" }
   | { kind: "failed" }
@@ -46,9 +40,9 @@ type State =
 
 /**
  * Flow b's score, before sign-up: the number and its band, and under it the shape of
- * the report the phone number unlocks - with why the number is asked for (it carries
- * the score to the app, which signs in with it) and what it opens - and, under that,
- * the app itself, as on the full report.
+ * the report, and over it the phone step: the number the link to the app is texted to,
+ * which the app then signs in with, and what the app gives them. Under that, the app
+ * itself, as on the full report.
  *
  * What sits under the score is placeholder shapes, not the real words under a blur.
  * The words are in the response (anyone with developer tools can read them, which is
@@ -233,31 +227,18 @@ function ScorePreviewScreen() {
               section clips it - short of that it stopped in a hard line. */}
           <div className="relative mx-auto mt-8 mb-16 w-[calc(100%-24px)] max-w-[560px] rounded-3xl bg-canvas px-5 py-7 shadow-[0_12px_48px_rgba(56,14,153,0.16)] sm:mt-12 sm:px-8">
             <h2 id="unlock-heading" className="text-[22px] leading-8 font-bold text-ink">
-              Enter your mobile number
+              Continue in the free ImageShield app
             </h2>
             <p className="mt-2 text-[14px] leading-[21px] text-black/55">
-              To transfer your score and personalized recommendations from this website to
-              the ImageShield app, we need your mobile number. We&apos;ll use it to sign
-              you in to the app.
+              Enter your mobile number below and we&apos;ll text you a link so that we can
+              transfer your score and safety recommendations from this website to the free
+              ImageShield app.
             </p>
             <p id="unlock-list-heading" className="mt-5 text-[14px] leading-[21px] font-semibold text-ink">
-              After you confirm your number with the code we text you:
+              After you confirm your number with the code we&apos;ll text to you, download
+              the free app. In it you&apos;ll learn:
             </p>
-            <ul aria-labelledby="unlock-list-heading" className="mt-3 flex flex-col gap-2">
-              {UNLOCKS.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-[14px] leading-[21px] text-ink">
-                  <span
-                    aria-hidden
-                    className="mt-[2px] flex size-[17px] shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"
-                  >
-                    <svg viewBox="0 0 12 12" className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M2.5 6.5 5 9l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <AppBenefits labelledBy="unlock-list-heading" />
             <PhoneStepForm />
           </div>
         </section>

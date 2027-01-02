@@ -88,7 +88,7 @@ describe("flow b's claim after a failed profile write (QA CR-4)", () => {
   it("writes the first name first, then claims", async () => {
     replies([{ status: 200 }]);
     render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(writes()).toStrictEqual(["PATCH /v1/me/profile", "POST /v1/quiz/saved-answers/claim"]);
     const patch = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PATCH");
     expect(JSON.parse(String((patch![1] as RequestInit).body))).toStrictEqual({ first_name: "Sam" });
@@ -106,7 +106,7 @@ describe("flow b's claim after a failed profile write (QA CR-4)", () => {
 
     fireEvent.click(retry);
 
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(writes()).toStrictEqual([
       "PATCH /v1/me/profile",
       "PATCH /v1/me/profile",
@@ -117,7 +117,7 @@ describe("flow b's claim after a failed profile write (QA CR-4)", () => {
   it("claims anyway when the API refuses the write outright, so the visitor isn't stuck (review)", async () => {
     replies([{ status: 422, body: { error: "VALIDATION_FAILED", message: "x" } }]);
     render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(writes()).toStrictEqual(["PATCH /v1/me/profile", "POST /v1/quiz/saved-answers/claim"]);
     expect(readFunnel().profilePending).toBeUndefined();
     expect(readSaved()).toBeNull();
@@ -127,7 +127,7 @@ describe("flow b's claim after a failed profile write (QA CR-4)", () => {
     writeFunnel({ profilePending: undefined });
     replies([]);
     render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(writes()).toStrictEqual(["POST /v1/quiz/saved-answers/claim"]);
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeFunnel } from "@/lib/funnel-state";
 import type { QuizDefinition } from "@/lib/quiz";
 import { writeSaved } from "@/lib/saved-answers";
+import { GetTheApp } from "@/components/score/GetTheApp";
 import { ScorePreview } from "@/components/score/ScorePreview";
 import { CheckEmail } from "./CheckEmail";
 import { EmailForm } from "./EmailForm";
@@ -59,6 +60,7 @@ describe("flow b screens with the split switched off", () => {
     ["/email", () => <EmailForm />],
     ["/check-email", () => <CheckEmail />],
     ["/preview", () => <ScorePreview />],
+    ["/your-app", () => <GetTheApp />],
   ])("%s sends the visitor to flow a's details step and calls nothing", async (_path, screen) => {
     render(screen());
     await settle();

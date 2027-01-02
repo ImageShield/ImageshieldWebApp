@@ -132,12 +132,12 @@ describe("Calculating reached again after the score (Back from /score)", () => {
     claimReplies = [{ status: 201, body: { response_id: "r", score: null, scope_note: "n", email_result: "added" } }];
 
     render(<Calculating />);
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/your-app"), settled);
     expect(readSaved()).toBeNull();
     cleanup();
 
     render(<Calculating />);
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/your-app"), settled);
     expect(posts()).toHaveLength(0);
   });
 
@@ -150,11 +150,11 @@ describe("Calculating reached again after the score (Back from /score)", () => {
 
     render(<Calculating />);
     fireEvent.click(await screen.findByRole("button", { name: "No, keep my earlier answers" }, settled));
-    expect(nav.push).toHaveBeenCalledWith("/score");
+    expect(nav.push).toHaveBeenCalledWith("/your-app");
     cleanup();
 
     render(<Calculating />);
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/score"), settled);
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/your-app"), settled);
     expect(posts()).toHaveLength(0);
   });
 });

@@ -51,8 +51,8 @@ on is an open owner decision (see `docs/QA/FLOW_AB_QA_REPORT.md`).
 | `code_verified` | a, b | the 6-digit code was accepted |
 
 Unchanged: `quiz_complete` is "quiz finished" in both flows, and `score_shown` (the
-Lead conversion) still fires only when the **full** score page is on screen, which
-in flow b is after the code. `score_preview_shown` is deliberately a separate event
+Lead conversion) still fires only after the code: in flow a when the **full** score
+page is on screen, in flow b when the "get the app" screen is, which replaced that page. `score_preview_shown` is deliberately a separate event
 so the Lead conversion keeps one meaning across both flows.
 
 Example push:
