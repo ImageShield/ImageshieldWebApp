@@ -35,7 +35,7 @@ afterEach(() => {
 const tickAll = () => {
   fireEvent.click(screen.getByRole("checkbox", { name: /verification codes and report alerts/ }));
 };
-const button = () => screen.getByRole("button", { name: "Text me my code" }) as HTMLButtonElement;
+const button = () => screen.getByRole("button", { name: "Send code" }) as HTMLButtonElement;
 
 describe("PhoneStepForm (flow b)", () => {
   it("asks the phone and the two SMS boxes, unticked, and not the 18+ box again", () => {

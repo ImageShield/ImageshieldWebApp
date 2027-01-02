@@ -119,7 +119,7 @@ export function PhoneStepForm() {
           busy ? "shimmer" : "disabled:opacity-40"
         }`}
       >
-        {busy ? "Sending code…" : "Text me my code"}
+        {busy ? "Sending code…" : "Send code"}
       </button>
     </form>
   );

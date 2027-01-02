@@ -97,7 +97,7 @@ describe("ScorePreview, the stakeholder messaging round", () => {
       "Actions you can take right now to better protect yourself and your family",
     ]);
     expect(screen.getByLabelText("Phone number")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Text me my code" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
   });
 
   it("offers the app, with both store links opening in a new tab, and says to enter the number first", async () => {
